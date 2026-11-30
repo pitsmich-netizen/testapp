@@ -5,8 +5,8 @@ root=Path(__file__).resolve().parents[1]
 ui=(root/"app/src/main/java/pl/pitsmich/forma/MainActivity.java").read_text(encoding="utf-8")
 db=(root/"app/src/main/java/pl/pitsmich/forma/WorkoutDb.java").read_text(encoding="utf-8")
 gradle=(root/"app/build.gradle").read_text(encoding="utf-8")
-assert "versionCode 39" in gradle and "versionName '0.10.21'" in gradle
-assert 'super(context, "forma_workouts.db", null, 11);' in db
+assert "versionCode 40" in gradle and "versionName '0.10.22'" in gradle
+assert 'super(context, "forma_workouts.db", null, 12);' in db
 # Fixed header keeps active rest countdown and skip button; manual presets are opt-in.
 assert 'timerLabel=text(restUntil==0?' in ui
 assert 'skip.setOnClickListener(v->stopRest());' in ui
