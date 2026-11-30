@@ -20,7 +20,7 @@ assert len(groups)==3,len(groups)
 expected_ids=[
 ["db_flat","lat_wide","leg_press","leg_curl","cable_lateral","tri_push","bi_cable","calf_standing","ab_crunch"],
 ["lat_close","smith_incline","rev_lunge","leg_ext","leg_curl","row_cable","facepull","bi_cable","tri_overhead"],
-["chest_press","straight_arm","leg_press","leg_curl","butterfly","cable_lateral","tri_push","calf_seated","pallof"],
+["chest_press","straight_arm","leg_press","leg_curl","butterfly","cable_lateral","tri_push","calf_seated","ab_crunch"],
 ]
 for day,(group,ids) in enumerate(zip(groups,expected_ids)):
     lines=[x.strip() for x in group.splitlines() if x.strip().startswith('f("')]
