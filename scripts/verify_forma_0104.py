@@ -7,8 +7,8 @@ db=(root/"app/src/main/java/pl/pitsmich/forma/WorkoutDb.java").read_text(encodin
 backup=(root/"app/src/main/java/pl/pitsmich/forma/WorkoutBackup.java").read_text(encoding="utf8")
 ui=(root/"app/src/main/java/pl/pitsmich/forma/MainActivity.java").read_text(encoding="utf8")
 gradle=(root/"app/build.gradle").read_text(encoding="utf8")
-assert "versionCode 39" in gradle and "versionName '0.10.21'" in gradle
-assert 'super(context, "forma_workouts.db", null, 11);' in db
+assert "versionCode 40" in gradle and "versionName '0.10.22'" in gradle
+assert 'super(context, "forma_workouts.db", null, 12);' in db
 assert 'if(oldVersion<10) createExerciseComments(db);' in db
 assert "public String exerciseComment(long sessionId,String exerciseId)" in db
 assert "public void saveExerciseComment(long sessionId,String exerciseId,String comment)" in db

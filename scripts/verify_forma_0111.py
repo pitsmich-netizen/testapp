@@ -6,7 +6,7 @@ timer=(root/"app/src/main/java/pl/pitsmich/forma/RestTimer.java").read_text()
 regular=(root/"app/src/main/java/pl/pitsmich/forma/RestCountdownNotification.java").read_text()
 service=(root/"app/src/main/java/pl/pitsmich/forma/WorkoutStatusService.java").read_text()
 gradle=(root/"app/build.gradle").read_text()
-assert "versionCode 39" in gradle and "versionName '0.10.21'" in gradle
+assert "versionCode 40" in gradle and "versionName '0.10.22'" in gradle
 assert "RestCountdownNotification.show(context,end)" in timer
 assert timer.count("RestCountdownNotification.show(context,end)") == 2
 assert "RestCountdownNotification.cancel(context)" in timer
@@ -22,5 +22,5 @@ assert "hasRunningWorkout(context)" in service
 assert "manager.cancel(ID)" in service
 assert "R.drawable.ic_forma_notification" in service
 assert (root/"app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml").is_file()
-assert 'super(context, "forma_workouts.db", null, 11);' in (root/"app/src/main/java/pl/pitsmich/forma/WorkoutDb.java").read_text()
+assert 'super(context, "forma_workouts.db", null, 12);' in (root/"app/src/main/java/pl/pitsmich/forma/WorkoutDb.java").read_text()
 print("FORMA 0.10.11 restored independent rest countdown and retained icon/data.")

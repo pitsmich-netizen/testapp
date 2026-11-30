@@ -20,7 +20,7 @@ assert len(groups)==3,len(groups)
 expected_ids=[
 ["db_flat","lat_wide","leg_press","leg_curl","cable_lateral","tri_push","bi_cable","calf_standing","ab_crunch"],
 ["lat_close","smith_incline","rev_lunge","leg_ext","leg_curl","row_cable","facepull","bi_cable","tri_overhead"],
-["chest_press","straight_arm","leg_press","leg_curl","butterfly","cable_lateral","tri_push","calf_seated","pallof"],
+["chest_press","straight_arm","leg_press","leg_curl","butterfly","cable_lateral","tri_push","calf_seated","ab_crunch"],
 ]
 for day,(group,ids) in enumerate(zip(groups,expected_ids)):
     lines=[x.strip() for x in group.splitlines() if x.strip().startswith('f("')]
@@ -38,12 +38,12 @@ for day,(group,ids) in enumerate(zip(groups,expected_ids)):
         assert 1<=rirlo<=rirhi<=3
     if day in (0,2):
         assert parsed[-1][1]==1 and parsed[-1][4]==0
-assert 'super(context, "forma_workouts.db", null, 11);' in db
+assert 'super(context, "forma_workouts.db", null, 12);' in db
 assert 'if(oldVersion<9) migrateFbwPlan(db)' in db
 assert 'pre_fbw_plan_items' in db and 'pre_fbw_schedule' in db
 assert 'ALTER TABLE sessions ADD COLUMN workout_label' in db
 assert 'workout_label' in backup and 'rir_min' in backup and 'rir_max' in backup
-assert 'versionCode 39' in gradle and "versionName '0.10.21'" in gradle
+assert 'versionCode 40' in gradle and "versionName '0.10.22'" in gradle
 assert 'startDragAndDrop(' in ui
 assert 'firstPending' in ui
 assert 'if(!editing && current==null)' in ui

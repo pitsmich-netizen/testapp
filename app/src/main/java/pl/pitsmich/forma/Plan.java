@@ -75,7 +75,7 @@ public final class Plan {
             f("cable_lateral","Unoszenie ramienia bokiem na wyciągu","Jednorącz, kontroluj ruch, bez pomagania tułowiem.",3,12,20,60,true,1,2),
             f("tri_push","Prostowanie ramion z liną — triceps","Łokcie przy tułowiu, pełen kontrolowany wyprost.",2,10,15,75,false,1,2),
             f("calf_seated","Wspięcia na palce siedząc","Krótka pauza na dole, następnie unieś pięty wysoko.",2,12,20,60,false,1,2),
-            f("pallof","Pallof press na wyciągu","Bokiem do bloczka; wypychaj uchwyt bez rotacji tułowia.",1,10,15,0,true,2,3)
+            f("ab_crunch","Abdominal crunch na maszynie","Zginaj tułów pracą brzucha, bez szarpania ciężaru rękami.",1,12,15,0,false,2,2)
         );
     }
     private static Exercise f(String id,String name,String desc,int sets,int min,int max,

@@ -5,8 +5,8 @@ root=Path(__file__).resolve().parent.parent
 main=(root/"app/src/main/java/pl/pitsmich/forma/MainActivity.java").read_text()
 gradle=(root/"app/build.gradle").read_text()
 db=(root/"app/src/main/java/pl/pitsmich/forma/WorkoutDb.java").read_text()
-assert "versionCode 39" in gradle and "versionName '0.10.21'" in gradle
-assert 'super(context, "forma_workouts.db", null, 11);' in db
+assert "versionCode 40" in gradle and "versionName '0.10.22'" in gradle
+assert 'super(context, "forma_workouts.db", null, 12);' in db
 assert 'update.setOnClickListener(v->updater.check(true));' in main
 assert 'version.setOnClickListener(v->updater.configure());' in main
 assert 'settingsEntry("⌁","Informacje i OTA"' not in main
