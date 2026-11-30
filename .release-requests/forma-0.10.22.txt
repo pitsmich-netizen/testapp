@@ -1,0 +1,3 @@
+FORMA 0.10.22
+versionCode 40
+Zastąpiono Pallof press ćwiczeniem Abdominal crunch na maszynie w FBW C (1 × 12–15, RIR 2, przerwa 0 s). Pozostałe ćwiczenia i liczba serii FBW A/B/C bez zmian. Migracja SQLite 11→12 zmienia już zapisany FBW C wyłącznie w miejscu ćwiczenia Pallof; dostosowuje stare domyślne parametry, ale zachowuje wszelkie niestandardowe edycje planu i nie tworzy duplikatów, gdy ab_crunch już istnieje. Zachowano wszystkie historyczne serie Pallof oraz resztę historii i ustawień. Brak zmian timera, powiadomień i UI. PR #43, CI #46461218300 success.
