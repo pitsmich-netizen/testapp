@@ -16,6 +16,7 @@ on:
       - '.release-requests/forma-0.10.23.txt'
       - '.release-requests/forma-0.10.24.txt'
       - '.release-requests/forma-0.10.25.txt'
+      - '.release-requests/forma-0.10.26.txt'
 
 permissions:
   contents: write
@@ -97,6 +98,8 @@ jobs:
         run: python3 scripts/verify_forma_0124.py
       - name: Verify FORMA 0.10.25 exercise image catalogue
         run: python3 scripts/verify_forma_0125.py
+      - name: Verify FORMA 0.10.26 adaptive progression
+        run: python3 scripts/verify_forma_0126.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

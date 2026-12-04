@@ -4,7 +4,7 @@ import java.util.List;
 
 /**
  * Conservative, deterministic double-progression policy.
- * Works on historical data only; never writes an exercise set.
+ * Reads completed working sets only; never writes workout data.
  */
 public final class ProgressionPolicy {
     private ProgressionPolicy() { }
@@ -28,12 +28,10 @@ public final class ProgressionPolicy {
     }
 
     /**
-     * Increase weight only after the last completed session has exactly the planned
-     * working-set indices, the same load, the upper rep target and recorded
-     * sufficient RIR in every series. Missing RIR is not zero.
-     *
-     * Outside that case, suggest at most one additional rep in the matching set
-     * when its recorded RIR supports it. If RIR is missing or too low, hold.
+     * Normal progression: build reps to maxReps, then add load.
+     * If the next available load jump is >=15% of the current load, allow
+     * two extra reps (maxReps+2) before increasing weight. This avoids
+     * forcing disproportionate jumps on light exercises.
      */
     public static Suggestion recommend(List<WorkingSet> previous,int targetIndex,
             int expectedSets,int minReps,int maxReps,int minRir,double increment) {
@@ -63,11 +61,21 @@ public final class ProgressionPolicy {
         for(boolean found:seen)if(!found)complete=false;
         if(target==null)return null;
 
+        // A jump of at least 15% is considered large; allow two more clean
+        // reps at the current load before suggesting it.
+        boolean largeJump=firstWeight>0 && increment/firstWeight>=0.15;
+        int repCeiling=maxReps+(largeJump?2:0);
+        allAtCeiling=true;
+        for(WorkingSet entry:previous)if(entry.reps<repCeiling)allAtCeiling=false;
+
         if(complete && sameWeight && allAtCeiling && allSafeRir &&
             firstWeight>0 && firstWeight+increment<=2000) {
             return new Suggestion(firstWeight+increment,minReps,true,
-                "Wszystkie serie osiągnęły górny zakres przy równym ciężarze i RIR ≥"+
-                minRir+". Spróbuj wyższego ciężaru, zaczynając od dolnego zakresu powtórzeń.");
+                largeJump
+                    ? "Wszystkie serie osiągnęły "+repCeiling+" powtórzeń przy RIR ≥"+minRir+
+                      ". Skok ciężaru jest duży, więc najpierw wykorzystaliśmy dodatkowe powtórzenia. Spróbuj wyższego ciężaru od dolnego zakresu."
+                    : "Wszystkie serie osiągnęły górny zakres przy równym ciężarze i RIR ≥"+
+                      minRir+". Spróbuj wyższego ciężaru, zaczynając od dolnego zakresu powtórzeń.");
         }
         if(target.rir<0)
             return new Suggestion(target.weight,target.reps,false,
@@ -76,12 +84,15 @@ public final class ProgressionPolicy {
             return new Suggestion(target.weight,target.reps,false,
                 "Ostatnio RIR "+target.rir+" (cel ≥"+minRir+
                 "). Nie zwiększaj obciążenia; zadbaj o technikę i zapas.");
-        if(target.reps<maxReps)
-            return new Suggestion(target.weight,Math.min(maxReps,target.reps+1),false,
-                "Utrzymaj ciężar i spróbuj wykonać o jedno powtórzenie więcej z RIR ≥"+
-                minRir+".");
+        if(target.reps<repCeiling)
+            return new Suggestion(target.weight,target.reps+1,false,
+                largeJump && target.reps>=maxReps
+                    ? "Utrzymaj ciężar. Następny dostępny skok jest duży, więc do "+repCeiling+
+                      " powtórzeń budujemy progresję małymi krokami, zachowując RIR ≥"+minRir+"."
+                    : "Utrzymaj ciężar i spróbuj wykonać o jedno poprawne powtórzenie więcej z RIR ≥"+
+                      minRir+".");
         return new Suggestion(target.weight,target.reps,false,
-            "Utrzymaj ciężar. Do zwiększenia potrzeba pełnego bloku serii w górnym zakresie i z RIR ≥"+
-            minRir+".");
+            "Utrzymaj ciężar. Zwiększenie wymaga pełnego bloku serii na poziomie "+
+            repCeiling+" powtórzeń i RIR ≥"+minRir+".");
     }
 }

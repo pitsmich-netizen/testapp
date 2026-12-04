@@ -1,0 +1,1 @@
+FORMA 0.10.26 — adaptacyjna progresja podwójna: dodatkowe powtórzenia przed dużym skokiem ciężaru, z kontrolą RIR i kompletu serii.
