@@ -1,0 +1,1 @@
+Mierzalny progres: osobny rekord największego ciężaru oraz trend szacowanego e1RM. e1RM liczone ze znanego RIR i poprawnych powtórzeń (wzór Epleya, maks. 12 powtórzeń efektywnych); seria rozgrzewkowa i sesje testowe są wykluczone. Historia i istniejące dane pozostają bez zmian.
