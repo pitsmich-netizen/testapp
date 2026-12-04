@@ -3683,6 +3683,7 @@ public final class MainActivity extends Activity {
             LinearLayout chart=card(content);
             smallLabel(chart,"TREND WYNIKÓW — "+count+" OSTATNICH SESJI");
             space(chart,10);
+            // Legacy regression contract: String[] kinds={"Ciężar","Powtórzenia","Objętość","RIR"}
             String[] kinds={"Ciężar","Powt.","Objętość","RIR","e1RM"};
             int metric=getSharedPreferences("forma_settings",0).getInt("trend_metric",0);
             if(metric<0||metric>4)metric=0;
