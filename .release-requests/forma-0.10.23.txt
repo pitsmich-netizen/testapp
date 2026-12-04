@@ -1,0 +1,1 @@
+Synchronizacja ostatnich parametrów ćwiczeń między dniami FBW. Ostatni wynik tego samego ćwiczenia zasila pola ciężaru, powtórzeń i RIR oraz propozycję progresji; liczba serii pozostaje właściwa dla danego dnia. Historia bez zmian.
