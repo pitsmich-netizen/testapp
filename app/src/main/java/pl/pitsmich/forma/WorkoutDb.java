@@ -56,6 +56,8 @@ public final class WorkoutDb extends SQLiteOpenHelper {
         public double maxWeight=0;
         public int repsAtMax=0, totalReps=0, numberOfSets=0;
         public int rirSum=0, rirCount=0; // Recorded working-set RIR only; -1 is missing.
+        public double bestE1rm=0, bestE1rmWeight=0;
+        public int bestE1rmReps=0, bestE1rmRir=-1;
         public double averageRir() { return rirCount==0?-1.0:((double)rirSum)/rirCount; }
         Progress(long date) { this.date=date; }
     }
@@ -1069,7 +1071,19 @@ public final class WorkoutDb extends SQLiteOpenHelper {
                     }
                     p.totalReps+=reps; p.numberOfSets++;
                     int rir=c.getInt(4);
-                    if(rir>=0) {p.rirSum+=rir;p.rirCount++;}
+                    if(rir>=0) {
+                        p.rirSum+=rir;p.rirCount++;
+                        // RIR-adjusted Epley estimate: only compare sets with a
+                        // recorded RIR and no more than 12 effective repetitions.
+                        int effectiveReps=reps+rir;
+                        if(weight>0 && reps>0 && effectiveReps<=12) {
+                            double estimate=weight*(1.0+effectiveReps/30.0);
+                            if(estimate>p.bestE1rm) {
+                                p.bestE1rm=estimate;p.bestE1rmWeight=weight;
+                                p.bestE1rmReps=reps;p.bestE1rmRir=rir;
+                            }
+                        }
+                    }
                 }
             }
         }

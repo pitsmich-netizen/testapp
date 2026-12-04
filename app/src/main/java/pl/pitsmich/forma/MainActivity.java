@@ -3607,6 +3607,7 @@ public final class MainActivity extends Activity {
         if(metric==1)return progress.totalReps;
         if(metric==2)return exerciseVolumeAt(exercise,progress.date);
         if(metric==3)return progress.averageRir();
+        if(metric==4)return progress.bestE1rm;
         return progress.maxWeight;
     }
     private String trendValueLabel(double value,int metric) {
@@ -3634,30 +3635,30 @@ public final class MainActivity extends Activity {
         }
         WorkoutDb.Progress newest=list.get(0);
         WorkoutDb.Progress allTime=newest;
+        double bestE1rm=0;
+        WorkoutDb.Progress bestE1rmSession=null;
         for(WorkoutDb.Progress p:list) {
             if(p.maxWeight>allTime.maxWeight ||
                 (p.maxWeight==allTime.maxWeight && p.repsAtMax>allTime.repsAtMax))allTime=p;
+            if(p.bestE1rm>bestE1rm) {bestE1rm=p.bestE1rm;bestE1rmSession=p;}
         }
         LinearLayout hero=card(content);
         smallLabel(hero,"OSTATNI WYNIK");
         space(hero,7);
         add(hero,text(weight(newest.maxWeight)+" kg × "+newest.repsAtMax,23,TEXT,true));
         space(hero,6);
-        add(hero,text("Rekord: "+weight(allTime.maxWeight)+" kg × "+allTime.repsAtMax,14,GREEN,true));
+        add(hero,text("Największy ciężar: "+weight(allTime.maxWeight)+" kg × "+allTime.repsAtMax,14,GREEN,true));
         space(hero,5);
-        double estimatedMax=0;
         double recordVolume=0;
-        for(WorkoutDb.Progress p:list){
-            if(p.repsAtMax>0 && p.repsAtMax<=12)
-                estimatedMax=Math.max(estimatedMax,p.maxWeight*(1.0+p.repsAtMax/30.0));
-            recordVolume=Math.max(recordVolume,exerciseVolumeAt(ex.id,p.date));
-        }
+        for(WorkoutDb.Progress p:list) recordVolume=Math.max(recordVolume,exerciseVolumeAt(ex.id,p.date));
+        if(bestE1rmSession!=null)
+            add(hero,text("Najlepsze e1RM: "+weight(bestE1rm)+" kg  ·  "+weight(bestE1rmSession.bestE1rmWeight)+
+                " kg × "+bestE1rmSession.bestE1rmReps+" + RIR "+bestE1rmSession.bestE1rmRir,13,TEAL,true));
         if(newest.rirCount>0)
             add(hero,text("Średni RIR: "+trendValueLabel(newest.averageRir(),3)+
                 "  ·  "+newest.rirCount+"/"+newest.numberOfSets+" serii z zapisem",13,TEAL,true));
         else add(hero,text("RIR: brak zapisu w ostatniej sesji",12,MUTED,false));
-        if(estimatedMax>0)
-            add(hero,text("Szacowane 1RM: "+weight(estimatedMax)+" kg  ·  wzór Epleya (orientacyjnie)",12,MUTED,false));
+        add(hero,text("e1RM to szacunek z ciężaru i powtórzeń + zapas RIR; porównuj go przy podobnej technice i RIR.",11,MUTED,false));
         add(hero,text("Najwyższa objętość sesji: "+weight(recordVolume)+" kg",12,MUTED,false));
         space(hero,4);
         add(hero,text(new SimpleDateFormat("dd.MM.yyyy",Locale.forLanguageTag("pl-PL")).format(new Date(newest.date)),12,MUTED,false));
@@ -3682,9 +3683,9 @@ public final class MainActivity extends Activity {
             LinearLayout chart=card(content);
             smallLabel(chart,"TREND WYNIKÓW — "+count+" OSTATNICH SESJI");
             space(chart,10);
-            String[] kinds={"Ciężar","Powtórzenia","Objętość","RIR"};
+            String[] kinds={"Ciężar","Powt.","Objętość","RIR","e1RM"};
             int metric=getSharedPreferences("forma_settings",0).getInt("trend_metric",0);
-            if(metric<0||metric>3)metric=0;
+            if(metric<0||metric>4)metric=0;
             LinearLayout selector=row();
             for(int i=0;i<kinds.length;i++) {
                 final int chosen=i;
@@ -3725,9 +3726,10 @@ public final class MainActivity extends Activity {
                 add(chart,line);
             }
             space(chart,6);
-            add(chart,text(metric==3?"Średnia z zapisanych RIR serii roboczych (0–4). Kreska oznacza brak danych, a RIR 0 to brak powtórzeń w zapasie. Wyższy RIR nie zawsze oznacza lepszy wynik.":
+            add(chart,text(metric==3?"Średnia z zapisanych RIR serii roboczych (0–4). Brak danych oznacza kreskę.":
+                metric==4?"Szacowane 1RM z Epleya: ciężar × (1 + (powtórzenia + RIR) / 30). Liczymy tylko serie z zapisanym RIR i maks. 12 powtórzeniami efektywnymi.":
                 metric==2?"Objętość to suma ciężar × powtórzenia × mnożnik dla serii roboczych.":
-                metric==1?"Łączna liczba powtórzeń w seriach roboczych.":
+                metric==1?"Łączna liczba poprawnych powtórzeń w seriach roboczych.":
                 "Najwyższy ciężar w serii roboczej danej sesji.",12,MUTED,false));
         }
 
@@ -3743,7 +3745,8 @@ public final class MainActivity extends Activity {
             add(c,line);
             String recordedRir=p.rirCount==0?"RIR —":
                 "RIR śr. "+trendValueLabel(p.averageRir(),3)+" ("+p.rirCount+"/"+p.numberOfSets+")";
-            add(c,text(p.numberOfSets+" serii  •  "+p.totalReps+" powt.  •  "+recordedRir,
+            String e1rm=p.bestE1rm>0?"  •  e1RM "+weight(p.bestE1rm)+" kg":"";
+            add(c,text(p.numberOfSets+" serii  •  "+p.totalReps+" powt.  •  "+recordedRir+e1rm,
                 12,dayColor(selectedProgressWorkout),false));
         }
     }
