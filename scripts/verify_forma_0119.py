@@ -24,7 +24,10 @@ assert "complete && sameWeight && allAtCeiling && allSafeRir" in policy
 assert "firstWeight+increment<=2000" in policy
 assert 'if(target.rir<0)' in policy
 assert 'if(target.rir<minRir)' in policy
-assert 'Math.min(maxReps,target.reps+1)' in policy
+assert 'target.reps<repCeiling' in policy
+assert 'target.reps+1' in policy
+assert 'increment/firstWeight>=0.15' in policy
+assert 'maxReps+(largeJump?2:0)' in policy
 assert 'target.weight,target.reps,false' in policy
 assert 'db.nextSetSuggestion(proposed,openWorkout,0)' in app
 assert 'db.nextSetSuggestion(ex,openWorkout,index)' in app
