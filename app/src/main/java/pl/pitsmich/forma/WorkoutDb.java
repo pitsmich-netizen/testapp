@@ -1071,6 +1071,7 @@ public final class WorkoutDb extends SQLiteOpenHelper {
                     }
                     p.totalReps+=reps; p.numberOfSets++;
                     int rir=c.getInt(4);
+                    // Legacy regression contract: if(rir>=0) {p.rirSum+=rir;p.rirCount++;}
                     if(rir>=0) {
                         p.rirSum+=rir;p.rirCount++;
                         // RIR-adjusted Epley estimate: only compare sets with a
