@@ -34,6 +34,6 @@ assert "showCompletedEditor()" in main
 assert "initialImportAudit(" in main and "initialImportAudit(" in database
 assert 'super(context, "forma_workouts.db", null, 12);' in database
 assert "db.deleteSession(sessionId)" not in database[database.index("public String initialImportAudit"):database.index("public String sessionNotes")]
-assert "versionCode 40" in read("app/build.gradle")
-assert "versionName '0.10.22'" in read("app/build.gradle")
+assert "versionCode 41" in read("app/build.gradle")
+assert "versionName '0.10.23'" in read("app/build.gradle")
 print("Timer wiring, permissions, safe import audit and database compatibility: OK")
