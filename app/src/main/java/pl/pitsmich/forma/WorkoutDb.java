@@ -602,8 +602,19 @@ public final class WorkoutDb extends SQLiteOpenHelper {
             new String[]{Long.toString(sessionId)});
     }
 
-    /** Last completed workout containing this exercise, scoped to the same day type. */
+    /** Latest completed occurrence of this exact exercise, shared across all FBW days. */
     private long lastExerciseSession(int workout,String exercise) {
+        try(Cursor c=getReadableDatabase().rawQuery(
+            "SELECT s.id FROM sessions s JOIN exercise_sets e ON e.session_id=s.id "+
+            "WHERE e.exercise_id=? AND s.finished_at IS NOT NULL AND s.notes NOT LIKE '%[FORMA:TEST]%' "+
+            "GROUP BY s.id ORDER BY s.started_at DESC,s.id DESC LIMIT 1",
+            new String[]{exercise})) {
+            return c.moveToFirst()?c.getLong(0):-1L;
+        }
+    }
+
+    /** Keep each day's configured/observed set count independent while sharing load and reps. */
+    private long lastExerciseSessionForWorkout(int workout,String exercise) {
         try(Cursor c=getReadableDatabase().rawQuery(
             "SELECT s.id FROM sessions s JOIN exercise_sets e ON e.session_id=s.id "+
             "WHERE s.workout=? AND e.exercise_id=? AND s.finished_at IS NOT NULL AND s.notes NOT LIKE '%[FORMA:TEST]%' "+
@@ -615,7 +626,7 @@ public final class WorkoutDb extends SQLiteOpenHelper {
 
     public int expectedSets(int workout,Plan.Exercise exercise) {
         if(customPlan(workout)) return exercise.sets;
-        long session=lastExerciseSession(workout,exercise.id);
+        long session=lastExerciseSessionForWorkout(workout,exercise.id);
         if(session<0)return exercise.sets;
         int count=countExerciseSets(session,exercise.id);
         return count>0?Math.min(12,count):exercise.sets;
