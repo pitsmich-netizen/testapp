@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""FORMA 0.10.7: high-visibility Samsung notification and generic equipment photos."""
+"""FORMA 0.10.7: high-visibility Samsung notification; legacy photo catalogue is safely disabled in 0.10.25."""
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 app=(root/"app/src/main/java/pl/pitsmich/forma/MainActivity.java").read_text(encoding="utf8")
@@ -25,15 +25,11 @@ assert "showEquipmentPhoto(exerciseId)" in app
 assert "ExerciseEquipmentPhotos.into(this,exerciseId,photo" in app
 assert app.count("appendExerciseIllustration(guide,ex.id);")==2
 assert "ExerciseGuides.forId(ex.id,ex.description)" in app
-assert "https://raw.githubusercontent.com/" in photos
-assert "HttpURLConnection" in photos
-assert "getFilesDir()" in photos
-assert "new LruCache<String,Bitmap>(24*1024)" in photos
-assert 'case "leg_press": return "legs/leg-press.webp";' in photos
-assert 'case "leg_curl": return "legs/leg-curl.webp";' in photos
-assert 'case "leg_ext": return "legs/leg-extension.webp";' in photos
-assert 'case "lat_wide": case "lat_close": return "back/lat-pulldown.webp";' in photos
+# Never display unverified legacy diagrams as equipment photos.
+assert "public static String relativePath(String id) { return null; }" in photos
+assert "public static boolean hasReference(String id) { return false; }" in photos
+assert "anatomical drawings rather than" in photos
 assert not (root/"app/src/main/java/pl/pitsmich/forma/ExerciseDiagramView.java").exists()
 assert "android.permission.INTERNET" in manifest and "FOREGROUND_SERVICE" in manifest
 assert 'super(context, "forma_workouts.db", null, 12);' in (root/"app/src/main/java/pl/pitsmich/forma/WorkoutDb.java").read_text(encoding="utf8")
-print("FORMA 0.10.7 notification channel, photo mapping, caching, full-size UI, and data compatibility OK")
+print("FORMA 0.10.7 notification regression passed; unverified image catalogue remains disabled.")
