@@ -32,8 +32,8 @@ assert "RestTimer.reschedule(this)" in main
 assert "RestTimer.finishIfExpired(MainActivity.this)" in main
 assert "showCompletedEditor()" in main
 assert "initialImportAudit(" in main and "initialImportAudit(" in database
-assert 'super(context, "forma_workouts.db", null, 12);' in database
+assert 'super(context, "forma_workouts.db", null, 13);' in database
 assert "db.deleteSession(sessionId)" not in database[database.index("public String initialImportAudit"):database.index("public String sessionNotes")]
-assert "versionCode 41" in read("app/build.gradle")
-assert "versionName '0.10.23'" in read("app/build.gradle")
+assert "versionCode 45" in read("app/build.gradle")
+assert "versionName '0.10.27'" in read("app/build.gradle")
 print("Timer wiring, permissions, safe import audit and database compatibility: OK")
