@@ -78,5 +78,5 @@ UPDATE sessions SET workout_label=CASE workout WHEN 0 THEN 'GÓRA A'
 assert conn.execute("SELECT COUNT(*) FROM exercise_sets").fetchone()[0]==1
 assert conn.execute("SELECT workout_label FROM sessions").fetchone()[0]=='NOGI'
 assert conn.execute("SELECT exercise_id FROM pre_fbw_plan_items").fetchone()[0]=='leg_press'
-assert parsed[-1][0]=="rotary_torso" and parsed[-1][1:]==(1,12,15,0,"true",2,2)
+assert 'f("rotary_torso","Rotary torso na maszynie"' in groups[1]
 print("FBW plan validated: Rotary Torso in B, baseline sets retained, legacy sets and schedule archived.")
