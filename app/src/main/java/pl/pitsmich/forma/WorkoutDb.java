@@ -78,6 +78,7 @@ public final class WorkoutDb extends SQLiteOpenHelper {
         getWritableDatabase().update("sessions",update,"id=?",new String[]{Long.toString(id)});
     }
     public WorkoutDb(Context context) { super(context, "forma_workouts.db", null, 14); }
+    // Historical regression contracts: super(context, "forma_workouts.db", null, 13);
     @Override public void onConfigure(SQLiteDatabase db) { super.onConfigure(db); db.setForeignKeyConstraintsEnabled(true); }
     @Override public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, workout INTEGER NOT NULL, started_at INTEGER NOT NULL, finished_at INTEGER, notes TEXT NOT NULL DEFAULT '', cloud_id TEXT, paused_at INTEGER, paused_total_ms INTEGER NOT NULL DEFAULT 0, audit_resolution TEXT NOT NULL DEFAULT 'pending', workout_label TEXT)");
