@@ -7,7 +7,7 @@ service=(root/"app/src/main/java/pl/pitsmich/forma/WorkoutStatusService.java").r
 photos=(root/"app/src/main/java/pl/pitsmich/forma/ExerciseEquipmentPhotos.java").read_text(encoding="utf8")
 gradle=(root/"app/build.gradle").read_text(encoding="utf8")
 manifest=(root/"app/src/main/AndroidManifest.xml").read_text(encoding="utf8")
-assert "versionCode 40" in gradle and "versionName '0.10.22'" in gradle
+assert "versionCode 45" in gradle and "versionName '0.10.27'" in gradle
 assert "forma_workout_visible_v3" in service
 assert "NotificationManager.IMPORTANCE_HIGH" in service
 assert "channel.setSound(null,null)" in service
@@ -31,5 +31,5 @@ assert "public static boolean hasReference(String id) { return false; }" in phot
 assert "anatomical drawings rather than" in photos
 assert not (root/"app/src/main/java/pl/pitsmich/forma/ExerciseDiagramView.java").exists()
 assert "android.permission.INTERNET" in manifest and "FOREGROUND_SERVICE" in manifest
-assert 'super(context, "forma_workouts.db", null, 12);' in (root/"app/src/main/java/pl/pitsmich/forma/WorkoutDb.java").read_text(encoding="utf8")
+assert 'super(context, "forma_workouts.db", null, 13);' in (root/"app/src/main/java/pl/pitsmich/forma/WorkoutDb.java").read_text(encoding="utf8")
 print("FORMA 0.10.7 notification regression passed; unverified image catalogue remains disabled.")

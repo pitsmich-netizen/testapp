@@ -77,7 +77,7 @@ public final class WorkoutDb extends SQLiteOpenHelper {
         update.put("notes",notes);
         getWritableDatabase().update("sessions",update,"id=?",new String[]{Long.toString(id)});
     }
-    public WorkoutDb(Context context) { super(context, "forma_workouts.db", null, 12); }
+    public WorkoutDb(Context context) { super(context, "forma_workouts.db", null, 13); }
     @Override public void onConfigure(SQLiteDatabase db) { super.onConfigure(db); db.setForeignKeyConstraintsEnabled(true); }
     @Override public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, workout INTEGER NOT NULL, started_at INTEGER NOT NULL, finished_at INTEGER, notes TEXT NOT NULL DEFAULT '', cloud_id TEXT, paused_at INTEGER, paused_total_ms INTEGER NOT NULL DEFAULT 0, audit_resolution TEXT NOT NULL DEFAULT 'pending', workout_label TEXT)");
@@ -122,6 +122,7 @@ public final class WorkoutDb extends SQLiteOpenHelper {
         if(oldVersion<10) createExerciseComments(db);
         if(oldVersion<11) createMuscleGroupTable(db);
         if(oldVersion<12) replacePallofWithAbCrunch(db);
+        if(oldVersion<13) addRotaryTorsoToFbwB(db);
         if(oldVersion<2) seedInitialWorkout(db);
         if(oldVersion<3) seedAdditionalNovemberSets(db);
     }
@@ -153,7 +154,7 @@ public final class WorkoutDb extends SQLiteOpenHelper {
         if(java.util.Arrays.asList("tri_push","tri_overhead").contains(id))return "Triceps";
         if("bi_cable".equals(id))return "Biceps";
         if(java.util.Arrays.asList("calf","calf_standing","calf_seated").contains(id))return "Łydki";
-        if(java.util.Arrays.asList("ab_crunch","pallof").contains(id))return "Core";
+        if(java.util.Arrays.asList("ab_crunch","pallof","rotary_torso").contains(id))return "Core";
         return "Inne";
     }
     public String muscleGroup(String exerciseId) {
@@ -219,6 +220,25 @@ public final class WorkoutDb extends SQLiteOpenHelper {
             "AND rir_min=2 AND rir_max=3 THEN 2 ELSE rir_max END "+
             "WHERE workout=2 AND exercise_id='pallof' "+
             "AND NOT EXISTS (SELECT 1 FROM plan_items WHERE workout=2 AND exercise_id='ab_crunch')");
+    }
+
+    /** Add Rotary Torso to FBW B without replacing custom plan rows or historical sets. */
+    private static void addRotaryTorsoToFbwB(SQLiteDatabase sql) {
+        try(Cursor c=sql.rawQuery(
+            "SELECT 1 FROM plan_items WHERE workout=1 AND exercise_id='rotary_torso' LIMIT 1",null)) {
+            if(c.moveToFirst())return;
+        }
+        int position=0;
+        try(Cursor c=sql.rawQuery(
+            "SELECT COALESCE(MAX(position),-1)+1 FROM plan_items WHERE workout=1",null)) {
+            if(c.moveToFirst())position=c.getInt(0);
+        }
+        ContentValues row=new ContentValues();
+        row.put("workout",1);row.put("position",position);
+        row.put("exercise_id","rotary_torso");row.put("sets",1);
+        row.put("min_reps",12);row.put("max_reps",15);row.put("rest_seconds",0);
+        row.put("rir_min",2);row.put("rir_max",2);
+        sql.insertOrThrow("plan_items",null,row);
     }
 
     private static void createPlanTable(SQLiteDatabase sql) {

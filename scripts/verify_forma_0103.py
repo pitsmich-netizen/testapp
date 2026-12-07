@@ -15,6 +15,6 @@ assert "Powiększ zdjęcie" in ui
 assert "public static String relativePath(String id) { return null; }" in photos
 assert "public static boolean hasReference(String id) { return false; }" in photos
 assert "anatomical drawings rather than" in photos
-assert 'super(context, "forma_workouts.db", null, 12);' in db
+assert 'super(context, "forma_workouts.db", null, 13);' in db
 assert not (root/"app/src/main/java/pl/pitsmich/forma/ExerciseDiagramView.java").exists()
 print("FORMA exercise guide regression passed: text instructions retained; unverified image catalogue safely disabled.")

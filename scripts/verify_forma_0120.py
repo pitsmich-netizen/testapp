@@ -7,8 +7,8 @@ db=(root/"app/src/main/java/pl/pitsmich/forma/WorkoutDb.java").read_text(encodin
 model=(root/"app/src/main/java/pl/pitsmich/forma/WorkoutComparison.java").read_text(encoding="utf8")
 gradle=(root/"app/build.gradle").read_text(encoding="utf8")
 timer=(root/"app/src/main/java/pl/pitsmich/forma/RestTimer.java").read_text(encoding="utf8")
-assert "versionCode 41" in gradle and "versionName '0.10.23'" in gradle
-assert 'super(context, "forma_workouts.db", null, 12);' in db
+assert "versionCode 45" in gradle and "versionName '0.10.27'" in gradle
+assert 'super(context, "forma_workouts.db", null, 13);' in db
 assert "public Session previousCompletedForCurrentPlan(Session current)" in db
 assert "for(Plan.Exercise exercise:workoutPlan(current.workout))" in db
 assert "isTestSession(candidate)" in db

@@ -5,7 +5,7 @@ db=Path("app/src/main/java/pl/pitsmich/forma/WorkoutDb.java").read_text()
 assert "increment/firstWeight>=0.15" in policy
 assert "maxReps+(largeJump?2:0)" in policy
 assert "allSafeRir" in policy and "target.rir<0" in policy
-assert "versionCode 44" in gradle and "versionName '0.10.26'" in gradle
+assert "versionCode 45" in gradle and "versionName '0.10.27'" in gradle
 assert "nextSetSuggestion" in db and "ProgressionPolicy.recommend" in db
-assert 'super(context, "forma_workouts.db", null, 12);' in db
+assert 'super(context, "forma_workouts.db", null, 13);' in db
 print("FORMA 0.10.26 adaptive double progression and no-migration contract passed")

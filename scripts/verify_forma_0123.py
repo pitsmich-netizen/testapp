@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parents[1]
 db=(root/"app/src/main/java/pl/pitsmich/forma/WorkoutDb.java").read_text(encoding="utf8")
 gradle=(root/"app/build.gradle").read_text(encoding="utf8")
 policy=(root/"app/src/main/java/pl/pitsmich/forma/ProgressionPolicy.java").read_text(encoding="utf8")
-assert "versionCode 41" in gradle and "versionName '0.10.23'" in gradle
+assert "versionCode 45" in gradle and "versionName '0.10.27'" in gradle
 assert 'private long lastExerciseSession(int workout,String exercise)' in db
 shared=db.split('private long lastExerciseSession(int workout,String exercise)',1)[1].split('private long lastExerciseSessionForWorkout',1)[0]
 assert 'WHERE e.exercise_id=? AND s.finished_at IS NOT NULL' in shared
