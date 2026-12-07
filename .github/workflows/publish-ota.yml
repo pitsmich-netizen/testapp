@@ -17,6 +17,7 @@ on:
       - '.release-requests/forma-0.10.24.txt'
       - '.release-requests/forma-0.10.25.txt'
       - '.release-requests/forma-0.10.26.txt'
+      - '.release-requests/forma-0.10.27.txt'
 
 permissions:
   contents: write
@@ -100,6 +101,8 @@ jobs:
         run: python3 scripts/verify_forma_0125.py
       - name: Verify FORMA 0.10.26 adaptive progression
         run: python3 scripts/verify_forma_0126.py
+      - name: Verify FORMA 0.10.27 Rotary Torso and safe plan migration
+        run: python3 scripts/verify_forma_0127.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

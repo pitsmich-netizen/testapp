@@ -64,7 +64,8 @@ public final class Plan {
             f("row_cable","Wiosłowanie na wyciągu dolnym","Stabilny tułów, przyciągaj uchwyt do dolnych żeber.",3,10,12,120,false,2,2),
             f("facepull","Face pull","Ciągnij linę do czoła, prowadź łokcie na boki.",2,12,15,75,false,1,2),
             f("bi_cable","Uginanie ramion na wyciągu dolnym — biceps","Łokcie nieruchomo przy tułowiu, bez odchylania.",2,10,15,75,false,1,2),
-            f("tri_overhead","Prostowanie ramion znad głowy — triceps","Lina nad głową, prostuj łokcie bez bujania.",2,10,15,75,false,1,2)
+            f("tri_overhead","Prostowanie ramion znad głowy — triceps","Lina nad głową, prostuj łokcie bez bujania.",2,10,15,75,false,1,2),
+            f("rotary_torso","Rotary torso na maszynie","Usiądź stabilnie i wykonuj kontrolowaną rotację tułowia w obie strony; bez szarpania i wymuszania zakresu.",1,12,15,0,true,2,2)
         );
         return Arrays.asList(
             f("chest_press","Chest press na maszynie","Uchwyty na wysokości klatki, plecy przy oparciu.",2,8,12,120,false,2,2),

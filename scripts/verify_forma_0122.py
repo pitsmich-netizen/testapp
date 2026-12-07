@@ -8,8 +8,8 @@ root=Path(__file__).resolve().parents[1]
 plan=(root/"app/src/main/java/pl/pitsmich/forma/Plan.java").read_text(encoding="utf-8")
 db=(root/"app/src/main/java/pl/pitsmich/forma/WorkoutDb.java").read_text(encoding="utf-8")
 gradle=(root/"app/build.gradle").read_text(encoding="utf-8")
-assert "versionCode 41" in gradle and "versionName '0.10.23'" in gradle
-assert 'super(context, "forma_workouts.db", null, 12);' in db
+assert "versionCode 45" in gradle and "versionName '0.10.27'" in gradle
+assert 'super(context, "forma_workouts.db", null, 13);' in db
 assert 'if(oldVersion<12) replacePallofWithAbCrunch(db);' in db
 assert "private static void replacePallofWithAbCrunch(SQLiteDatabase sql)" in db
 
@@ -20,7 +20,9 @@ lists=re.findall(r"return Arrays.asList\((.*?)\n        \);",section,re.S)
 assert len(lists)==3
 days=[re.findall(r'f\("([^"]+)".*?,(\d+),(\d+),(\d+),(\d+),(true|false),(\d+),(\d+)\)',chunk)
       for chunk in lists]
-assert all(len(day)==9 and sum(int(row[1]) for row in day)==19 for day in days)
+assert len(days[0])==9 and sum(int(row[1]) for row in days[0])==19
+assert len(days[1])==10 and sum(int(row[1]) for row in days[1])==20
+assert len(days[2])==9 and sum(int(row[1]) for row in days[2])==19
 assert days[0][-1][0]=="ab_crunch"
 assert days[2][-1]==("ab_crunch","1","12","15","0","false","2","2")
 assert not any(row[0]=="pallof" for row in days[2])
