@@ -1,0 +1,1 @@
+FORMA 0.10.27: Rotary Torso na maszynie w FBW B. 1 seria na stronę, 12–15 powtórzeń, RIR 2. Abdominal Crunch pozostaje w FBW A i C. Dodano instrukcję techniczną oraz bezpieczną migrację istniejących planów.
