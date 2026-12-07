@@ -191,7 +191,7 @@ public final class MainActivity extends Activity {
         android.content.SharedPreferences p=getSharedPreferences("forma_session_ui",0);
         if(p.getLong("session_id",-1)!=active.id)return "";
         String saved=p.getString("exercise_id","");
-        return exerciseInWorkout(active.workout,saved)?saved:"";
+        return db.workoutPlan(active.id,active.workout).stream().anyMatch(e->e.id.equals(saved))?saved:"";
     }
     private void rememberActiveExercise() {
         if(!page.equals("session")||db==null)return;
@@ -203,7 +203,7 @@ public final class MainActivity extends Activity {
     }
     private void openActiveSession(WorkoutDb.Session active) {
         if(openSession!=active.id||!page.equals("session")||
-            !exerciseInWorkout(active.workout,expandedExerciseId))
+            !db.workoutPlan(active.id,active.workout).stream().anyMatch(e->e.id.equals(expandedExerciseId)))
             expandedExerciseId=savedActiveExercise(active);
         openSession=active.id;openWorkout=active.workout;page="session";
     }
@@ -1442,7 +1442,7 @@ public final class MainActivity extends Activity {
     private void showFixedSessionHeader() {
         if(openSession<0) return;
         plannedSets=0;
-        for(Plan.Exercise e:db.workoutPlan(openWorkout)) plannedSets+=db.expectedSets(openWorkout,e);
+        for(Plan.Exercise e:db.workoutPlan(openSession,openWorkout)) plannedSets+=db.expectedSets(openWorkout,e);
 
         // The workout header replaces the global brand toolbar: centered day title,
         // unobtrusive back affordance, and the session menu in the upper right.
@@ -1623,7 +1623,7 @@ public final class MainActivity extends Activity {
 
     private void showSession() {
         if(openSession<0) {page="plan";render();return;}
-        List<Plan.Exercise> exercises=db.workoutPlan(openWorkout);
+        List<Plan.Exercise> exercises=db.workoutPlan(openSession,openWorkout);
         if(expandedExerciseId.isEmpty() && !exercises.isEmpty()) {
             for(Plan.Exercise e:exercises) {
                 if(db.countExerciseSets(openSession,e.id)<db.expectedSets(openWorkout,e)) {
@@ -1715,7 +1715,13 @@ public final class MainActivity extends Activity {
             detailsToggle.setTextSize(12);
             detailsToggle.setMinHeight(dp(33));
             shortcuts.addView(detailsToggle,new LinearLayout.LayoutParams(0,dp(33),1));
+            TextView replace=actionLabel("⇄ Zamień",SKY);
+            replace.setTextSize(12);
+            replace.setGravity(Gravity.CENTER);
+            replace.setContentDescription("Zamień ćwiczenie tylko w bieżącym treningu");
+            shortcuts.addView(replace,new LinearLayout.LayoutParams(-2,dp(33)));
             shortcuts.addView(commentLink,new LinearLayout.LayoutParams(-2,dp(33)));
+            replace.setOnClickListener(v->showExerciseReplacementDialog(ex));
             add(body,shortcuts);
             LinearLayout exerciseDetails=col();
             exerciseDetails.setVisibility(View.GONE);
@@ -1809,12 +1815,50 @@ public final class MainActivity extends Activity {
         pause.setOnClickListener(v->pauseWorkout());
     }
 
+    private void showExerciseReplacementDialog(Plan.Exercise current) {
+        List<Plan.Exercise> activePlan=db.workoutPlan(openSession,openWorkout);
+        java.util.HashSet<String> activeIds=new java.util.HashSet<>();
+        for(Plan.Exercise exercise:activePlan)activeIds.add(exercise.id);
+        String group=db.muscleGroup(current.id);
+        java.util.ArrayList<Plan.Exercise> candidates=new java.util.ArrayList<>();
+        for(Plan.Exercise candidate:db.exerciseCatalog()) {
+            if(candidate.id.equals(current.id)||activeIds.contains(candidate.id))continue;
+            if(group.equals(db.muscleGroup(candidate.id)))candidates.add(candidate);
+        }
+        candidates.sort((a,b)->a.name.compareToIgnoreCase(b.name));
+        if(candidates.isEmpty()) {
+            Toast.makeText(this,"Brak innych ćwiczeń w partii: "+group,Toast.LENGTH_LONG).show();
+            return;
+        }
+        String[] labels=new String[candidates.size()];
+        for(int i=0;i<candidates.size();i++)labels[i]=candidates.get(i).name;
+        String slotOriginalId=db.sessionSlotOriginalId(openSession,current.id);
+        new AlertDialog.Builder(this)
+            .setTitle("Zamień · "+current.name)
+            .setMessage("Tylko w tym treningu. Plan i wcześniejsze wyniki pozostaną bez zmian. Ciężar dobierz od nowa.")
+            .setItems(labels,(dialog,index)->{
+                Plan.Exercise selected=candidates.get(index);
+                try {
+                    db.replaceSessionExercise(openSession,slotOriginalId,selected.id);
+                    expandedExerciseId=selected.id;
+                    editingSetExercise="";editingSetIndex=-1;
+                    renderKeepingSessionPosition();
+                    Toast.makeText(this,"Zamieniono na: "+selected.name,Toast.LENGTH_SHORT).show();
+                } catch(IllegalStateException error) {
+                    Toast.makeText(this,error.getMessage(),Toast.LENGTH_LONG).show();
+                } catch(Exception error) {
+                    Toast.makeText(this,"Nie udało się zamienić ćwiczenia: "+error.getMessage(),Toast.LENGTH_LONG).show();
+                }
+            })
+            .setNegativeButton("Anuluj",null).show();
+    }
+
     // A rest period is needed after the final set of an exercise when another
     // planned exercise still has uncompleted working sets. This does not depend
     // on the user's auto-advance preference.
     private boolean hasAnotherPendingExercise(Plan.Exercise finished) {
         if(openSession<0)return false;
-        for(Plan.Exercise other:db.workoutPlan(openWorkout)) {
+        for(Plan.Exercise other:db.workoutPlan(openSession,openWorkout)) {
             if(other.id.equals(finished.id))continue;
             if(db.countExerciseSets(openSession,other.id)<db.expectedSets(openWorkout,other))
                 return true;
@@ -1826,7 +1870,7 @@ public final class MainActivity extends Activity {
         if(openSession<0 || !getSharedPreferences("forma_settings",0).getBoolean("auto_next",true))
             return;
         if(db.countExerciseSets(openSession,current.id)!=db.expectedSets(openWorkout,current))return;
-        List<Plan.Exercise> exercises=db.workoutPlan(openWorkout);
+        List<Plan.Exercise> exercises=db.workoutPlan(openSession,openWorkout);
         for(int i=0;i<exercises.size()-1;i++) {
             if(!exercises.get(i).id.equals(current.id))continue;
             expandedExerciseId=exercises.get(i+1).id;
@@ -1858,6 +1902,10 @@ public final class MainActivity extends Activity {
                 (dialog,index)->{
                     if(count[0]>=12){
                         Toast.makeText(this,"Maksymalnie 12 serii roboczych na ćwiczenie",Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    if(index==1 && db.isSessionExerciseReplacement(openSession,exercise.id)) {
+                        Toast.makeText(this,"Zamiana obowiązuje tylko w tym treningu",Toast.LENGTH_SHORT).show();
                         return;
                     }
                     if(index==1) {
