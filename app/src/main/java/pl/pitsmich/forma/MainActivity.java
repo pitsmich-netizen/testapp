@@ -1435,7 +1435,7 @@ public final class MainActivity extends Activity {
     private void updateSessionProgress() {
         if(openSession<0) return;
         int done=0;
-        for(Plan.Exercise ex:db.workoutPlan(openWorkout))done+=db.countExerciseSets(openSession,ex.id);
+        for(Plan.Exercise ex:db.workoutPlan(openSession,openWorkout))done+=db.countExerciseSets(openSession,ex.id);
         if(sessionCount!=null) sessionCount.setText(done+" / "+plannedSets+" serii");
         if(sessionProgress!=null) sessionProgress.setProgress(Math.min(done,plannedSets));
     }
