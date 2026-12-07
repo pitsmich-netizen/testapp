@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""FBW 1.0 regression: exactly 57 sets, correct exercise order and 0.8.1 migration."""
+"""FBW regression: baseline 57 sets plus bilateral Rotary Torso in FBW B."""
 from pathlib import Path
 import re
 import sqlite3
@@ -19,7 +19,7 @@ groups=re.findall(r'return Arrays.asList\((.*?)\n        \);',body,re.S)
 assert len(groups)==3,len(groups)
 expected_ids=[
 ["db_flat","lat_wide","leg_press","leg_curl","cable_lateral","tri_push","bi_cable","calf_standing","ab_crunch"],
-["lat_close","smith_incline","rev_lunge","leg_ext","leg_curl","row_cable","facepull","bi_cable","tri_overhead"],
+["lat_close","smith_incline","rev_lunge","leg_ext","leg_curl","row_cable","facepull","bi_cable","tri_overhead","rotary_torso"],
 ["chest_press","straight_arm","leg_press","leg_curl","butterfly","cable_lateral","tri_push","calf_seated","ab_crunch"],
 ]
 for day,(group,ids) in enumerate(zip(groups,expected_ids)):
@@ -31,7 +31,7 @@ for day,(group,ids) in enumerate(zip(groups,expected_ids)):
         ident,n,minrep,maxrep,rest,side,rirlo,rirhi=match.groups()
         parsed.append((ident,int(n),int(minrep),int(maxrep),int(rest),side,int(rirlo),int(rirhi)))
     assert [p[0] for p in parsed]==ids,(day,parsed)
-    assert len(parsed)==9 and sum(x[1] for x in parsed)==19,(day,parsed)
+    assert len(parsed)==(10 if day==1 else 9) and sum(x[1] for x in parsed)==(20 if day==1 else 19),(day,parsed)
     for ident,n,lo,hi,rest,side,rirlo,rirhi in parsed:
         assert 1<=n<=3 and 8<=lo<=hi<=20
         assert rest in (0,60,75,120)
@@ -78,4 +78,5 @@ UPDATE sessions SET workout_label=CASE workout WHEN 0 THEN 'GÓRA A'
 assert conn.execute("SELECT COUNT(*) FROM exercise_sets").fetchone()[0]==1
 assert conn.execute("SELECT workout_label FROM sessions").fetchone()[0]=='NOGI'
 assert conn.execute("SELECT exercise_id FROM pre_fbw_plan_items").fetchone()[0]=='leg_press'
-print("FBW 1.0 validated: 3×9 exercises, 19 sets/day, 57 weekly; legacy sets and schedule archived.")
+assert parsed[-1][0]=="rotary_torso" and parsed[-1][1:]==(1,12,15,0,"true",2,2)
+print("FBW plan validated: Rotary Torso in B, baseline sets retained, legacy sets and schedule archived.")
