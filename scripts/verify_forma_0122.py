@@ -31,7 +31,7 @@ assert 'e("pallof"' in plan # Historical sessions remain renderable.
 
 # Execute the exact SQL concatenated by the Java migration, not a rewritten query.
 fragment=db.split("private static void replacePallofWithAbCrunch(SQLiteDatabase sql)",1)[1]
-fragment=fragment.split("private static void createPlanTable(",1)[0]
+fragment=fragment.split("private static void addRotaryTorsoToFbwB(",1)[0]
 statement="".join(re.findall(r'"([^"]+)"',fragment))
 assert statement.startswith("UPDATE plan_items SET exercise_id='ab_crunch'")
 assert "AND NOT EXISTS" in statement
