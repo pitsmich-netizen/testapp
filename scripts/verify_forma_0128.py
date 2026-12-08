@@ -53,4 +53,4 @@ assert mig.execute("SELECT sets,rest_seconds FROM plan_items WHERE workout=0 AND
 assert mig.execute("SELECT sets,rest_seconds FROM plan_items WHERE workout=2 AND exercise_id='ab_crunch'").fetchone()==(2,60)
 assert mig.execute("SELECT sets,rest_seconds FROM plan_items WHERE workout=1 AND exercise_id='rotary_torso'").fetchone()==(1,0)
 assert mig.execute("SELECT sets,rest_seconds FROM plan_items WHERE workout=2 AND exercise_id='chest_press'").fetchone()==(2,120)
-print("FORMA 0.10.29 migration and session-substitution checks passed")
+print("FORMA 0.10.30 plan migration and session-substitution checks passed")
