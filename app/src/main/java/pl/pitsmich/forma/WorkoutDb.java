@@ -77,7 +77,7 @@ public final class WorkoutDb extends SQLiteOpenHelper {
         update.put("notes",notes);
         getWritableDatabase().update("sessions",update,"id=?",new String[]{Long.toString(id)});
     }
-    public WorkoutDb(Context context) { super(context, "forma_workouts.db", null, 14); }
+    public WorkoutDb(Context context) { super(context, "forma_workouts.db", null, 15); }
     // Historical regression contracts: super(context, "forma_workouts.db", null, 13);
     @Override public void onConfigure(SQLiteDatabase db) { super.onConfigure(db); db.setForeignKeyConstraintsEnabled(true); }
     @Override public void onCreate(SQLiteDatabase db) {
@@ -126,6 +126,7 @@ public final class WorkoutDb extends SQLiteOpenHelper {
         if(oldVersion<12) replacePallofWithAbCrunch(db);
         if(oldVersion<13) addRotaryTorsoToFbwB(db);
         if(oldVersion<14) createSessionExerciseOverrides(db);
+        if(oldVersion<15) updateAbCrunchPlan(db);
         if(oldVersion<2) seedInitialWorkout(db);
         if(oldVersion<3) seedAdditionalNovemberSets(db);
     }
@@ -242,6 +243,15 @@ public final class WorkoutDb extends SQLiteOpenHelper {
         row.put("min_reps",12);row.put("max_reps",15);row.put("rest_seconds",0);
         row.put("rir_min",2);row.put("rir_max",2);
         sql.insertOrThrow("plan_items",null,row);
+    }
+
+    /** Apply the requested permanent Abdominal Crunch setup to FBW A and C.
+     * Only the two explicitly requested parameters change; custom reps/RIR/order,
+     * other plan rows and all historical session sets remain untouched.
+     */
+    private static void updateAbCrunchPlan(SQLiteDatabase sql) {
+        sql.execSQL("UPDATE plan_items SET sets=2, rest_seconds=60 "+
+            "WHERE exercise_id='ab_crunch' AND workout IN (0,2)");
     }
 
     private static void createSessionExerciseOverrides(SQLiteDatabase sql) {
