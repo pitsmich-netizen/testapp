@@ -53,7 +53,7 @@ public final class Plan {
             f("tri_push","Prostowanie ramion z liną — triceps","Łokcie blisko tułowia, pracują przedramiona.",2,10,15,75,false,1,2),
             f("bi_cable","Uginanie ramion na bramie — biceps","Stabilne łokcie, bez bujania tułowia.",2,10,15,75,false,1,2),
             f("calf_standing","Wspięcia na palce stojąc","Rozciągnij łydkę bez odbijania w dolnej pozycji.",2,12,20,60,false,1,2),
-            f("ab_crunch","Abdominal crunch na maszynie","Zginaj tułów pracą brzucha, bez szarpania ciężaru rękami.",1,12,15,0,false,2,2)
+            f("ab_crunch","Abdominal crunch na maszynie","Zginaj tułów pracą brzucha, bez szarpania ciężaru rękami.",2,12,15,60,false,2,2)
         );
         if(workout==LEGS) return Arrays.asList(
             f("lat_close","Ściąganie drążka neutralnym chwytem","Dłonie do siebie; łokcie kieruj w dół i lekko do tyłu.",2,8,12,120,false,2,2),
