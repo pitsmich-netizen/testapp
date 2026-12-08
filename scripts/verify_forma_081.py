@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""FBW regression: baseline 57 sets plus bilateral Rotary Torso in FBW B."""
+"""FBW regression: 20 working sets in each day after the Abdominal Crunch increase."""
 from pathlib import Path
 import re
 import sqlite3
@@ -31,13 +31,13 @@ for day,(group,ids) in enumerate(zip(groups,expected_ids)):
         ident,n,minrep,maxrep,rest,side,rirlo,rirhi=match.groups()
         parsed.append((ident,int(n),int(minrep),int(maxrep),int(rest),side,int(rirlo),int(rirhi)))
     assert [p[0] for p in parsed]==ids,(day,parsed)
-    assert len(parsed)==(10 if day==1 else 9) and sum(x[1] for x in parsed)==(20 if day==1 else 19),(day,parsed)
+    assert len(parsed)==(10 if day==1 else 9) and sum(x[1] for x in parsed)==20,(day,parsed)
     for ident,n,lo,hi,rest,side,rirlo,rirhi in parsed:
         assert 1<=n<=3 and 8<=lo<=hi<=20
         assert rest in (0,60,75,120)
         assert 1<=rirlo<=rirhi<=3
     if day in (0,2):
-        assert parsed[-1][1]==1 and parsed[-1][4]==0
+        assert parsed[-1][1]==2 and parsed[-1][4]==60
 assert 'super(context, "forma_workouts.db", null, 13);' in db
 assert 'if(oldVersion<9) migrateFbwPlan(db)' in db
 assert 'pre_fbw_plan_items' in db and 'pre_fbw_schedule' in db
