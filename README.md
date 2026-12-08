@@ -91,7 +91,8 @@ Stały ciężar w seriach roboczych, technika i docelowy RIR ważniejsze niż au
 - Po zalogowaniu możesz ręcznie zsynchronizować sesje; synchronizacja uruchamia się także po zakończeniu kolejnego treningu.
 - Twoje dane przechowujemy w tabelach `public.forma_sessions` i `public.forma_sets`, z **RLS i powiązaniem z auth.uid()**.
 - Token logowania jest zaszyfrowany lokalnie kluczem z Android Keystore; aplikacja nie posiada klucza `service_role`.
-- Synchronizacja obejmuje ukończone sesje i serie (również zmiany/usunięcia, RIR, notatki, rozgrzewki i status audytu). Nie testowano jeszcze pełnego scenariusza logowania i przywracania na drugim fizycznym telefonie, dlatego zachowuj też plik JSON.\n- Własne plany i ustawienia telefonu nie są częścią automatycznej synchronizacji historii.
+- Synchronizacja obejmuje ukończone sesje i serie (również zmiany/usunięcia, RIR, notatki, rozgrzewki i status audytu). Nie testowano jeszcze pełnego scenariusza logowania i przywracania na drugim fizycznym telefonie, dlatego zachowuj też plik JSON.
+- Własne plany i ustawienia telefonu nie są częścią automatycznej synchronizacji historii.
 - W **Ustawienia → Konto i synchronizacja** możesz ręcznie zapisać pełny snapshot JSON w osobnej tabeli `forma_user_state`, a następnie pobrać i przywrócić go na innym urządzeniu. Zapis zastępuje poprzedni snapshot konta; przywracanie wymaga potwierdzenia i łączy brakujące sesje, odtwarzając plan oraz ustawienia.
 - Snapshot jest chroniony RLS przez `auth.uid()`; nie zawiera haseł ani tokenów. Limit pojedynczej kopii w chmurze: 1,5 MB. Dla większych kopii użyj pliku JSON.
 - Supabase ma w projekcie Retail QR osobne tabele — nie zmieniamy ich. FORMA korzysta z odrębnej tabeli `forma_user_state`.
