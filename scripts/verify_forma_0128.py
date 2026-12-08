@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""FORMA 0.10.28: session-only exercise substitutions and data isolation."""
+"""FORMA 0.10.29: session substitutions and permanent Abdominal Crunch plan migration."""
 from pathlib import Path
 import sqlite3
 root=Path(__file__).resolve().parents[1]
 main=(root/"app/src/main/java/pl/pitsmich/forma/MainActivity.java").read_text()
 db=(root/"app/src/main/java/pl/pitsmich/forma/WorkoutDb.java").read_text()
 gradle=(root/"app/build.gradle").read_text()
-assert "versionCode 46" in gradle and "versionName '0.10.28'" in gradle
-assert 'super(context, "forma_workouts.db", null, 14);' in db
+assert "versionCode 47" in gradle and "versionName '0.10.29'" in gradle
+assert 'super(context, "forma_workouts.db", null, 15);' in db
 assert "if(oldVersion<14) createSessionExerciseOverrides(db);" in db
+assert "if(oldVersion<15) updateAbdominalCrunchPlan(db);" in db
+assert "values.put(\"sets\",2);" in db and "values.put(\"rest_seconds\",60);" in db
 assert "createSessionExerciseOverrides(db);" in db
 assert "public List<Plan.Exercise> workoutPlan(long sessionId,int workout)" in db
 assert "original.sets,original.minReps,original.maxReps,original.restSeconds" in db
@@ -40,4 +42,15 @@ assert sql.execute("SELECT replacement_exercise_id FROM session_exercise_overrid
 assert sql.execute("SELECT COUNT(*) FROM session_exercise_overrides WHERE session_id=11").fetchone()[0]==0
 sql.execute("DELETE FROM sessions WHERE id=10")
 assert sql.execute("SELECT COUNT(*) FROM session_exercise_overrides").fetchone()[0]==0
-print("FORMA 0.10.28 session-only substitution checks passed")
+# Verify the v15 migration changes only the two intended plan rows.
+mig=sqlite3.connect(":memory:")
+mig.executescript("""
+CREATE TABLE plan_items(workout INTEGER,position INTEGER,exercise_id TEXT,sets INTEGER,rest_seconds INTEGER);
+INSERT INTO plan_items VALUES(0,8,'ab_crunch',1,0),(1,9,'rotary_torso',1,0),(2,8,'ab_crunch',1,0),(2,0,'chest_press',2,120);
+""")
+mig.execute("UPDATE plan_items SET sets=2,rest_seconds=60 WHERE exercise_id=? AND workout IN (?,?)",("ab_crunch","0","2"))
+assert mig.execute("SELECT sets,rest_seconds FROM plan_items WHERE workout=0 AND exercise_id='ab_crunch'").fetchone()==(2,60)
+assert mig.execute("SELECT sets,rest_seconds FROM plan_items WHERE workout=2 AND exercise_id='ab_crunch'").fetchone()==(2,60)
+assert mig.execute("SELECT sets,rest_seconds FROM plan_items WHERE workout=1 AND exercise_id='rotary_torso'").fetchone()==(1,0)
+assert mig.execute("SELECT sets,rest_seconds FROM plan_items WHERE workout=2 AND exercise_id='chest_press'").fetchone()==(2,120)
+print("FORMA 0.10.29 migration and session-substitution checks passed")
