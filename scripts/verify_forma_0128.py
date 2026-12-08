@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""FORMA 0.10.29: session substitutions and permanent Abdominal Crunch plan migration."""
+"""FORMA 0.10.30: session substitutions and permanent Abdominal Crunch plan migration."""
 from pathlib import Path
 import sqlite3
 root=Path(__file__).resolve().parents[1]
 main=(root/"app/src/main/java/pl/pitsmich/forma/MainActivity.java").read_text()
 db=(root/"app/src/main/java/pl/pitsmich/forma/WorkoutDb.java").read_text()
 gradle=(root/"app/build.gradle").read_text()
-assert "versionCode 47" in gradle and "versionName '0.10.29'" in gradle
+assert "versionCode 48" in gradle and "versionName '0.10.30'" in gradle
 assert 'super(context, "forma_workouts.db", null, 15);' in db
 assert "if(oldVersion<14) createSessionExerciseOverrides(db);" in db
 assert "if(oldVersion<15) updateAbdominalCrunchPlan(db);" in db
