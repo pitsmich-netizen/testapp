@@ -1162,6 +1162,54 @@ public final class MainActivity extends Activity {
         add(cloudCard,syncButton);
         syncButton.setOnClickListener(v->{if(cloud.signedIn())runCloudSync();else showCloudLogin();});
         if(cloud.signedIn()) {
+            space(cloudCard,8);
+            Button saveCloud=button("Zapisz pełną kopię w chmurze",false);
+            add(cloudCard,saveCloud);
+            saveCloud.setOnClickListener(v->new AlertDialog.Builder(this)
+                .setTitle("Zapisać kopię w Supabase?")
+                .setMessage("Zastąpi poprzednią pełną kopię tego konta. Historia, plany, własne ćwiczenia i ustawienia zostaną zapisane jako jeden snapshot.")
+                .setNegativeButton("Anuluj",null)
+                .setPositiveButton("Zapisz",(d,w)->{
+                    Toast.makeText(this,"Zapisywanie kopii…",Toast.LENGTH_SHORT).show();
+                    cloud.uploadFullBackup((ok,msg)->new AlertDialog.Builder(this)
+                        .setTitle(ok?"Kopia zapisana":"Błąd kopii")
+                        .setMessage(msg).setPositiveButton("OK",null).show());
+                }).show());
+            space(cloudCard,6);
+            Button restoreCloud=button("Przywróć kopię z chmury",false);
+            restoreCloud.setTextColor(SKY);
+            add(cloudCard,restoreCloud);
+            restoreCloud.setOnClickListener(v->{
+                Toast.makeText(this,"Pobieranie kopii…",Toast.LENGTH_SHORT).show();
+                cloud.downloadFullBackup((ok,backup,msg)->{
+                    if(!ok) {
+                        new AlertDialog.Builder(this).setTitle("Nie można pobrać kopii")
+                            .setMessage(msg).setPositiveButton("OK",null).show();
+                        return;
+                    }
+                    try {
+                        String preview=WorkoutBackup.preview(backup);
+                        new AlertDialog.Builder(this).setTitle("Przywrócić kopię z chmury?")
+                            .setMessage(msg+"\n\n"+preview)
+                            .setNegativeButton("Anuluj",null)
+                            .setPositiveButton("Połącz dane",(dialog,which)->{
+                                Toast.makeText(this,"Przywracanie kopii…",Toast.LENGTH_SHORT).show();
+                                cloud.restoreFullBackup(backup,(restored,summary)->{
+                                    if(restored){page="history";render();}
+                                    new AlertDialog.Builder(this)
+                                        .setTitle(restored?"Kopia przywrócona":"Błąd przywracania")
+                                        .setMessage(restored?summary:"Nie zmieniono bazy (operacja jest transakcyjna). "+summary)
+                                        .setPositiveButton("OK",null).show();
+                                });
+                            }).show();
+                    } catch(Exception error) {
+                        new AlertDialog.Builder(this).setTitle("Nieprawidłowa kopia")
+                            .setMessage(error.getMessage()).setPositiveButton("OK",null).show();
+                    }
+                });
+            });
+        }
+        if(cloud.signedIn()) {
             space(cloudCard,6);
             Button logout=button("Wyloguj",false);
             add(cloudCard,logout);
