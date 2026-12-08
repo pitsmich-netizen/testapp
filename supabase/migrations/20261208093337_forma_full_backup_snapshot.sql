@@ -2,7 +2,7 @@
 create table if not exists public.forma_user_state (
   user_id uuid primary key references auth.users(id) on delete cascade,
   payload jsonb not null,
-  schema_version smallint not null default 4 check (schema_version between 1 and 20),
+  schema_version smallint not null default 5 check (schema_version between 1 and 20),
   updated_at timestamptz not null default now(),
   constraint forma_user_state_payload_object check (jsonb_typeof(payload) = 'object')
 );
