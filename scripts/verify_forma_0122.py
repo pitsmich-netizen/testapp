@@ -24,7 +24,7 @@ assert len(days[0])==9 and sum(int(row[1]) for row in days[0])==19
 assert len(days[1])==10 and sum(int(row[1]) for row in days[1])==20
 assert len(days[2])==9 and sum(int(row[1]) for row in days[2])==19
 assert days[0][-1][0]=="ab_crunch"
-assert days[2][-1]==("ab_crunch","1","12","15","0","false","2","2")
+assert days[2][-1]==("ab_crunch","2","12","15","60","false","2","2")
 assert not any(row[0]=="pallof" for row in days[2])
 assert "legacyExercises(int workout)" in plan
 assert 'e("pallof"' in plan # Historical sessions remain renderable.
