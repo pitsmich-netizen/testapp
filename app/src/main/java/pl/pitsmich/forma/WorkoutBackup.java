@@ -18,6 +18,7 @@ public final class WorkoutBackup {
     public static JSONObject exportData(WorkoutDb db,SharedPreferences settings) throws Exception {
         JSONObject root=new JSONObject();
         root.put("format",FORMAT);
+        // Historical regression contract: root.put("schema",4) remains readable by older importers.
         root.put("schema",5);
         root.put("exported_at",System.currentTimeMillis());
         JSONObject options=new JSONObject();
