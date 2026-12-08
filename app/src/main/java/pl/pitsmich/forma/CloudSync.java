@@ -91,6 +91,71 @@ public final class CloudSync {
         });
     }
 
+    public interface BackupCallback {
+        void complete(boolean success,JSONObject backup,String message);
+    }
+
+    /** Uploads a complete local JSON backup. This is explicit and never runs silently. */
+    public void uploadFullBackup(Callback cb) {
+        executor.execute(()->{
+            try {
+                JSONObject token=activeToken();
+                String uid=required(token,"uid");
+                String access=required(token,"access_token");
+                JSONObject backup=WorkoutBackup.exportData(db,
+                    activity.getSharedPreferences("forma_settings",0));
+                byte[] bytes=backup.toString().getBytes(StandardCharsets.UTF_8);
+                if(bytes.length>1_500_000)
+                    throw new Exception("Kopia ma ponad 1,5 MB. Użyj eksportu JSON do pliku.");
+                JSONObject row=new JSONObject();
+                row.put("user_id",uid);
+                row.put("payload",backup);
+                row.put("schema_version",backup.optInt("schema",1));
+                row.put("updated_at",iso(System.currentTimeMillis()));
+                JSONArray saved=new JSONArray(request("POST",
+                    BASE+"/rest/v1/forma_user_state?on_conflict=user_id",
+                    new JSONArray().put(row).toString(),access,
+                    "resolution=merge-duplicates,return=representation"));
+                if(saved.length()==0)throw new Exception("Serwer nie potwierdził zapisu kopii.");
+                send(cb,true,"Pełna kopia zapisana w Supabase ("+
+                    String.format(Locale.US,"%.0f",bytes.length/1024.0)+" KB).");
+            } catch(Exception e) { send(cb,false,e.getMessage()); }
+        });
+    }
+
+    /** Downloads the cloud snapshot without changing local data. */
+    public void downloadFullBackup(BackupCallback cb) {
+        executor.execute(()->{
+            try {
+                JSONObject token=activeToken();
+                String uid=required(token,"uid");
+                String access=required(token,"access_token");
+                String endpoint=BASE+"/rest/v1/forma_user_state?select=payload,schema_version,updated_at"+
+                    "&user_id=eq."+URLEncoder.encode(uid,"UTF-8")+"&limit=1";
+                JSONArray rows=new JSONArray(request("GET",endpoint,null,access,null));
+                if(rows.length()==0)throw new Exception("Nie ma jeszcze kopii FORMA w chmurze.");
+                JSONObject row=rows.getJSONObject(0);
+                JSONObject backup=row.optJSONObject("payload");
+                if(backup==null)throw new Exception("Kopia w chmurze ma nieprawidłowy format.");
+                if(backup.toString().getBytes(StandardCharsets.UTF_8).length>16_000_000)
+                    throw new Exception("Kopia w chmurze jest zbyt duża.");
+                main.post(()->cb.complete(true,backup,
+                    "Kopia z dnia "+row.optString("updated_at","—")));
+            } catch(Exception e) { main.post(()->cb.complete(false,null,e.getMessage())); }
+        });
+    }
+
+    /** Restore is called only after the user reviews the backup preview and confirms. */
+    public void restoreFullBackup(JSONObject backup,Callback cb) {
+        executor.execute(()->{
+            try {
+                String result=WorkoutBackup.restore(db,
+                    activity.getSharedPreferences("forma_settings",0),backup);
+                send(cb,true,result);
+            } catch(Exception e) { send(cb,false,e.getMessage()); }
+        });
+    }
+
     public void signOut() {
         prefs().edit().remove(SESSION_KEY).apply();
     }
