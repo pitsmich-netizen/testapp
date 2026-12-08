@@ -77,7 +77,7 @@ public final class WorkoutDb extends SQLiteOpenHelper {
         update.put("notes",notes);
         getWritableDatabase().update("sessions",update,"id=?",new String[]{Long.toString(id)});
     }
-    public WorkoutDb(Context context) { super(context, "forma_workouts.db", null, 14); }
+    public WorkoutDb(Context context) { super(context, "forma_workouts.db", null, 15); }
     // Historical regression contracts: super(context, "forma_workouts.db", null, 13);
     @Override public void onConfigure(SQLiteDatabase db) { super.onConfigure(db); db.setForeignKeyConstraintsEnabled(true); }
     @Override public void onCreate(SQLiteDatabase db) {
@@ -126,9 +126,20 @@ public final class WorkoutDb extends SQLiteOpenHelper {
         if(oldVersion<12) replacePallofWithAbCrunch(db);
         if(oldVersion<13) addRotaryTorsoToFbwB(db);
         if(oldVersion<14) createSessionExerciseOverrides(db);
+        if(oldVersion<15) updateAbdominalCrunchPlan(db);
         if(oldVersion<2) seedInitialWorkout(db);
         if(oldVersion<3) seedAdditionalNovemberSets(db);
     }
+    // v15: change only Abdominal Crunch plan parameters in FBW A and C.
+    // Keep user-edited order, all other exercises, and historical exercise_sets intact.
+    private static void updateAbdominalCrunchPlan(SQLiteDatabase sql) {
+        ContentValues values=new ContentValues();
+        values.put("sets",2);
+        values.put("rest_seconds",60);
+        sql.update("plan_items",values,"exercise_id=? AND workout IN (?,?)",
+            new String[]{"ab_crunch","0","2"});
+    }
+
     private static void createExerciseComments(SQLiteDatabase sql) {
         sql.execSQL("CREATE TABLE IF NOT EXISTS exercise_comments ("+
             "session_id INTEGER NOT NULL, exercise_id TEXT NOT NULL, "+
