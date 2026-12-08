@@ -40,7 +40,7 @@
 
 ## FORMA 0.8.1 / FBW 1.0
 
-Najnowszy plan: **FBW A / FBW B / FBW C**, poniedziałek / środa / piątek, po **9 ćwiczeń i 19 serii roboczych dziennie**, łącznie **57 serii tygodniowo**. Sesje orientacyjnie 60–75 minut, zależnie od czasu przerw i liczby ćwiczeń jednostronnych.
+Najnowszy plan: **FBW A / FBW B / FBW C**, poniedziałek / środa / piątek, po 9–10 ćwiczeń i **20 serii roboczych dziennie**, łącznie **60 serii tygodniowo**. Sesje orientacyjnie 60–75 minut, zależnie od czasu przerw i liczby ćwiczeń jednostronnych.
 
 - Nowa, spokojniejsza paleta kolorów (ciemne karty, stonowany akcent), uchwyt przeciągania po prawej, uproszczone karty planu.
 - Trening: rozwinięta tylko aktualna seria, pozostałe oczekujące serie w krótkich wierszach, zwinięte wskazówki techniczne, delikatniejsze przyciski zmiany obciążenia.

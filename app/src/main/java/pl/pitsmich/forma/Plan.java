@@ -42,7 +42,7 @@ public final class Plan {
         if (workout == LEGS) return "Plecy • górna klatka • nogi • barki • ramiona";
         return "Klatka • najszersze • nogi • barki • triceps";
     }
-    /** FBW 1.0 — exactly 19 working sets for each weekday. */
+    /** FBW 1.0 — 20 working sets for each weekday. */
     public static List<Exercise> exercises(int workout) {
         if(workout==UPPER_A) return Arrays.asList(
             f("db_flat","Wyciskanie hantli płasko","Łopatki stabilnie; kontroluj opuszczanie, bez odbijania.",3,8,12,120,false,2,2),
@@ -53,7 +53,7 @@ public final class Plan {
             f("tri_push","Prostowanie ramion z liną — triceps","Łokcie blisko tułowia, pracują przedramiona.",2,10,15,75,false,1,2),
             f("bi_cable","Uginanie ramion na bramie — biceps","Stabilne łokcie, bez bujania tułowia.",2,10,15,75,false,1,2),
             f("calf_standing","Wspięcia na palce stojąc","Rozciągnij łydkę bez odbijania w dolnej pozycji.",2,12,20,60,false,1,2),
-            f("ab_crunch","Abdominal crunch na maszynie","Zginaj tułów pracą brzucha, bez szarpania ciężaru rękami.",1,12,15,0,false,2,2)
+            f("ab_crunch","Abdominal crunch na maszynie","Zginaj tułów pracą brzucha, bez szarpania ciężaru rękami.",2,12,15,60,false,2,2)
         );
         if(workout==LEGS) return Arrays.asList(
             f("lat_close","Ściąganie drążka neutralnym chwytem","Dłonie do siebie; łokcie kieruj w dół i lekko do tyłu.",2,8,12,120,false,2,2),
@@ -76,7 +76,7 @@ public final class Plan {
             f("cable_lateral","Unoszenie ramienia bokiem na wyciągu","Jednorącz, kontroluj ruch, bez pomagania tułowiem.",3,12,20,60,true,1,2),
             f("tri_push","Prostowanie ramion z liną — triceps","Łokcie przy tułowiu, pełen kontrolowany wyprost.",2,10,15,75,false,1,2),
             f("calf_seated","Wspięcia na palce siedząc","Krótka pauza na dole, następnie unieś pięty wysoko.",2,12,20,60,false,1,2),
-            f("ab_crunch","Abdominal crunch na maszynie","Zginaj tułów pracą brzucha, bez szarpania ciężaru rękami.",1,12,15,0,false,2,2)
+            f("ab_crunch","Abdominal crunch na maszynie","Zginaj tułów pracą brzucha, bez szarpania ciężaru rękami.",2,12,15,60,false,2,2)
         );
     }
     private static Exercise f(String id,String name,String desc,int sets,int min,int max,
