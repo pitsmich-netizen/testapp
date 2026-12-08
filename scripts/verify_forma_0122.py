@@ -13,16 +13,16 @@ assert 'super(context, "forma_workouts.db", null, 13);' in db
 assert 'if(oldVersion<12) replacePallofWithAbCrunch(db);' in db
 assert "private static void replacePallofWithAbCrunch(SQLiteDatabase sql)" in db
 
-# The default FBW C must contain exactly nine exercises, and 19 working sets.
+# The default FBW A/C have two Crunch sets; FBW B remains at 20 sets.
 section=plan[plan.index("public static List<Exercise> exercises(int workout)"):
              plan.index("private static Exercise f(")]
 lists=re.findall(r"return Arrays.asList\((.*?)\n        \);",section,re.S)
 assert len(lists)==3
 days=[re.findall(r'f\("([^"]+)".*?,(\d+),(\d+),(\d+),(\d+),(true|false),(\d+),(\d+)\)',chunk)
       for chunk in lists]
-assert len(days[0])==9 and sum(int(row[1]) for row in days[0])==19
+assert len(days[0])==9 and sum(int(row[1]) for row in days[0])==20
 assert len(days[1])==10 and sum(int(row[1]) for row in days[1])==20
-assert len(days[2])==9 and sum(int(row[1]) for row in days[2])==19
+assert len(days[2])==9 and sum(int(row[1]) for row in days[2])==20
 assert days[0][-1][0]=="ab_crunch"
 assert days[2][-1]==("ab_crunch","2","12","15","60","false","2","2")
 assert not any(row[0]=="pallof" for row in days[2])
@@ -88,4 +88,4 @@ without.execute("DELETE FROM plan_items WHERE workout=2 AND exercise_id='pallof'
 without.execute(statement)
 assert without.execute("SELECT count(*) FROM plan_items WHERE workout=2").fetchone()[0]==1
 
-print("FORMA 0.10.22: FBW C 19 sets, fresh plan, existing/custom plans, old history, collision and idempotence OK")
+print("FORMA 0.10.22: FBW C migration, two-set A/C Crunch plan, existing/custom plans, old history, collision and idempotence OK")
