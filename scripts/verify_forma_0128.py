@@ -28,6 +28,7 @@ assert "db.replaceSessionExercise(openSession,slotOriginalId,selected.id)" in ma
 assert "db.isSessionExerciseReplacement(openSession,exercise.id)" in main
 # Verify session overrides are isolated by session and do not mutate the base plan.
 sql=sqlite3.connect(":memory:")
+sql.execute("PRAGMA foreign_keys=ON")
 sql.executescript("""
 CREATE TABLE sessions(id INTEGER PRIMARY KEY);
 CREATE TABLE plan_items(workout INTEGER,position INTEGER,exercise_id TEXT,PRIMARY KEY(workout,position));
