@@ -32,6 +32,7 @@ assert "grant select, insert, update on public.forma_user_state to authenticated
 
 # Exercise override restore remains scoped to the session and slot.
 db = sqlite3.connect(":memory:")
+db.execute("PRAGMA foreign_keys=ON")
 db.executescript("""
 CREATE TABLE sessions(id INTEGER PRIMARY KEY, cloud_id TEXT UNIQUE);
 CREATE TABLE session_exercise_overrides(
