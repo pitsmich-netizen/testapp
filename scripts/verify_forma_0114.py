@@ -16,7 +16,7 @@ assert "restoreRunningSessionToForeground()" in app
 assert "protected void onStop()" in app and "if(wasStopped && restoreRunningSessionToForeground())" in app
 assert 'getSharedPreferences("forma_session_ui",0)' in app
 assert 'p.getLong("session_id",-1)!=active.id' in app
-assert 'return exerciseInWorkout(active.workout,saved)?saved:"";' in app
+assert 'return db.workoutPlan(active.id,active.workout).stream().anyMatch(e->e.id.equals(saved))?saved:"";' in app
 assert "expandedExerciseId=savedActiveExercise(active);" in app
 assert "rememberActiveExercise();" in app
 assert "back.setOnClickListener(v->navigateBack());" in app
