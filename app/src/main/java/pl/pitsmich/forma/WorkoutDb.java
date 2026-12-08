@@ -524,7 +524,7 @@ public final class WorkoutDb extends SQLiteOpenHelper {
         if(current==null || isTestSession(current))return null;
         String label=sessionWorkoutLabel(current);
         java.util.Set<String> planned=new java.util.HashSet<>();
-        for(Plan.Exercise exercise:workoutPlan(current.id,current.workout))
+        for(Plan.Exercise exercise:workoutPlan(current.workout))
             planned.add(exercise.id);
         if(planned.isEmpty())return null;
         for(Session candidate:completed()) {
