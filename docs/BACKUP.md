@@ -22,6 +22,14 @@ Opcjonalna synchronizacja Supabase przechowuje ukończone treningi, serie, RIR, 
 
 **Ważne:** na razie automatyczna synchronizacja Supabase nie obejmuje własnej kolejności ćwiczeń, własnych ćwiczeń, przypisania dni tygodnia, przeliczników objętości, parametrów edytowanego planu i preferencji telefonu. Do **pełnego** przeniesienia danych między urządzeniami użyj pliku JSON. To też zapewnia niezależną kopię offline.
 
+## Pełna kopia w Supabase
+
+W **Ustawienia → Konto i synchronizacja** dostępne są dwie jawne operacje:
+- **Zapisz pełną kopię w chmurze** — wysyła aktualny snapshot JSON i zastępuje poprzedni snapshot tego konta.
+- **Przywróć kopię z chmury** — najpierw pobiera kopię i pokazuje podgląd; dopiero po potwierdzeniu łączy brakujące sesje oraz odtwarza plany, własne ćwiczenia, przypisania partii, harmonogram i ustawienia.
+
+Pełny snapshot jest przechowywany w oddzielnej tabeli `public.forma_user_state`, chronionej RLS przez `auth.uid()`. Nie zmienia tabel `forma_sessions` ani `forma_sets` i nie ma dostępu do danych Retail QR. Limit kopii w chmurze wynosi 1,5 MB; większe kopie zapisuj do pliku JSON. Operacje są ręczne — zwykła synchronizacja historii nie nadpisuje snapshotu.
+
 ## CSV
 
 Eksport CSV pozostaje dostępny do otwierania historii w arkuszu kalkulacyjnym. Zawiera też RIR, notatki i informację o rozgrzewce. CSV jest przeznaczony do analizy, **nie** do odtwarzania całej bazy. Do przywracania używaj JSON.
