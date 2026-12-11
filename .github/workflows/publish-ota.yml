@@ -20,6 +20,7 @@ on:
       - '.release-requests/forma-0.10.27.txt'
       - '.release-requests/forma-0.10.31.txt'
       - '.release-requests/forma-0.10.32.txt'
+      - '.release-requests/forma-0.10.33.txt'
 
 permissions:
   contents: write
@@ -111,6 +112,8 @@ jobs:
         run: python3 scripts/verify_forma_0131.py
       - name: Verify FORMA 0.10.32 session exercise replacement catalogue
         run: python3 scripts/verify_forma_0132.py
+      - name: Verify FORMA 0.10.33 replacement technique instructions
+        run: python3 scripts/verify_forma_0133.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

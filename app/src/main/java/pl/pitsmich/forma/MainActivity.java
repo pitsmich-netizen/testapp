@@ -1755,27 +1755,60 @@ public final class MainActivity extends Activity {
             Toast.makeText(this,"Brak innych ćwiczeń w partii: "+group,Toast.LENGTH_LONG).show();
             return;
         }
-        String[] labels=new String[candidates.size()];
-        for(int i=0;i<candidates.size();i++)labels[i]=candidates.get(i).name;
+
         String slotOriginalId=db.sessionSlotOriginalId(openSession,current.id);
-        new AlertDialog.Builder(this)
+        LinearLayout choices=col();
+        choices.setPadding(dp(12),dp(8),dp(12),dp(8));
+        TextView intro=text("Wybierz wariant. Pod nazwą znajdziesz instrukcję wykonania.",12,MUTED,false);
+        add(choices,intro);
+        space(choices,8);
+
+        ScrollView scroll=new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.addView(choices);
+        final AlertDialog chooser=new AlertDialog.Builder(this)
             .setTitle("Zamień · "+current.name)
-            .setMessage("Tylko w tym treningu. Plan i wcześniejsze wyniki pozostaną bez zmian. Ciężar dobierz od nowa.")
-            .setItems(labels,(dialog,index)->{
-                Plan.Exercise selected=candidates.get(index);
+            .setView(scroll)
+            .setNegativeButton("Anuluj",null)
+            .create();
+
+        for(Plan.Exercise candidate:candidates) {
+            LinearLayout option=col();
+            option.setPadding(dp(12),dp(11),dp(12),dp(11));
+            option.setBackground(rounded(CARD2,11,BORDER));
+
+            TextView name=text(candidate.name,15,TEXT,true);
+            add(option,name);
+            space(option,5);
+
+            TextView instruction=text(
+                ExerciseGuides.forId(candidate.id,candidate.description),12,MUTED,false);
+            instruction.setLineSpacing(dp(3),1.05f);
+            add(option,instruction);
+            space(option,7);
+
+            TextView choose=text("Wybierz to ćwiczenie  →",12,TEAL,true);
+            add(option,choose);
+            option.setClickable(true);
+            option.setOnClickListener(v->{
+                chooser.dismiss();
                 try {
-                    db.replaceSessionExercise(openSession,slotOriginalId,selected.id);
-                    expandedExerciseId=selected.id;
+                    db.replaceSessionExercise(openSession,slotOriginalId,candidate.id);
+                    expandedExerciseId=candidate.id;
                     editingSetExercise="";editingSetIndex=-1;
                     renderKeepingSessionPosition();
-                    Toast.makeText(this,"Zamieniono na: "+selected.name,Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this,"Zamieniono na: "+candidate.name,Toast.LENGTH_SHORT).show();
                 } catch(IllegalStateException error) {
                     Toast.makeText(this,error.getMessage(),Toast.LENGTH_LONG).show();
                 } catch(Exception error) {
                     Toast.makeText(this,"Nie udało się zamienić ćwiczenia: "+error.getMessage(),Toast.LENGTH_LONG).show();
                 }
-            })
-            .setNegativeButton("Anuluj",null).show();
+            });
+            choices.addView(option,new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT));
+            space(choices,8);
+        }
+        chooser.show();
     }
 
     // A rest period is needed after the final set of an exercise when another
