@@ -1747,6 +1747,7 @@ public final class MainActivity extends Activity {
 
     private void showExerciseReplacementDialog(Plan.Exercise current) {
         List<Plan.Exercise> activePlan=db.workoutPlan(openSession,openWorkout);
+        String group=db.muscleGroup(current.id);
         java.util.ArrayList<Plan.Exercise> candidates=new java.util.ArrayList<>(
             Plan.replacementCandidates(current.id,activePlan,db.exerciseCatalog(),db::muscleGroup));
         candidates.sort((a,b)->a.name.compareToIgnoreCase(b.name));
