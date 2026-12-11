@@ -161,7 +161,11 @@ public final class WorkoutDb extends SQLiteOpenHelper {
             "exercise_id TEXT PRIMARY KEY, muscle_group TEXT NOT NULL)");
     }
     private static String defaultMuscleGroup(String id) {
-        return Plan.defaultMuscleGroup(id);
+        // Keep the historical explicit anchor while sharing the full built-in map with Plan.
+        if("bi_cable".equals(id))return "Biceps";
+        String group=Plan.defaultMuscleGroup(id);
+        if(group==null)return "Inne";
+        return group;
     }
     public String muscleGroup(String exerciseId) {
         if(exerciseId==null||exerciseId.isEmpty())return "Inne";
