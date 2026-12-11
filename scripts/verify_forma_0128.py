@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""FORMA 0.10.30: session substitutions and permanent Abdominal Crunch plan migration."""
+"""FORMA 0.10.31: session substitutions and permanent Abdominal Crunch plan migration."""
 from pathlib import Path
 import sqlite3
 root=Path(__file__).resolve().parents[1]
 main=(root/"app/src/main/java/pl/pitsmich/forma/MainActivity.java").read_text()
 db=(root/"app/src/main/java/pl/pitsmich/forma/WorkoutDb.java").read_text()
 gradle=(root/"app/build.gradle").read_text()
-assert "versionCode 48" in gradle and "versionName '0.10.30'" in gradle
+assert "versionCode 49" in gradle and "versionName '0.10.31'" in gradle
 assert 'super(context, "forma_workouts.db", null, 15);' in db
 assert "if(oldVersion<14) createSessionExerciseOverrides(db);" in db
 assert "if(oldVersion<15) updateAbdominalCrunchPlan(db);" in db
@@ -54,4 +54,4 @@ assert mig.execute("SELECT sets,rest_seconds FROM plan_items WHERE workout=0 AND
 assert mig.execute("SELECT sets,rest_seconds FROM plan_items WHERE workout=2 AND exercise_id='ab_crunch'").fetchone()==(2,60)
 assert mig.execute("SELECT sets,rest_seconds FROM plan_items WHERE workout=1 AND exercise_id='rotary_torso'").fetchone()==(1,0)
 assert mig.execute("SELECT sets,rest_seconds FROM plan_items WHERE workout=2 AND exercise_id='chest_press'").fetchone()==(2,120)
-print("FORMA 0.10.30 plan migration and session-substitution checks passed")
+print("FORMA 0.10.31 plan migration and session-substitution checks passed")
