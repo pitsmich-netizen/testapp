@@ -1747,14 +1747,8 @@ public final class MainActivity extends Activity {
 
     private void showExerciseReplacementDialog(Plan.Exercise current) {
         List<Plan.Exercise> activePlan=db.workoutPlan(openSession,openWorkout);
-        java.util.HashSet<String> activeIds=new java.util.HashSet<>();
-        for(Plan.Exercise exercise:activePlan)activeIds.add(exercise.id);
-        String group=db.muscleGroup(current.id);
-        java.util.ArrayList<Plan.Exercise> candidates=new java.util.ArrayList<>();
-        for(Plan.Exercise candidate:db.exerciseCatalog()) {
-            if(candidate.id.equals(current.id)||activeIds.contains(candidate.id))continue;
-            if(group.equals(db.muscleGroup(candidate.id)))candidates.add(candidate);
-        }
+        java.util.ArrayList<Plan.Exercise> candidates=new java.util.ArrayList<>(
+            Plan.replacementCandidates(current.id,activePlan,db.exerciseCatalog(),db::muscleGroup));
         candidates.sort((a,b)->a.name.compareToIgnoreCase(b.name));
         if(candidates.isEmpty()) {
             Toast.makeText(this,"Brak innych ćwiczeń w partii: "+group,Toast.LENGTH_LONG).show();
