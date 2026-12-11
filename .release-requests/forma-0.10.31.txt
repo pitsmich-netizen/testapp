@@ -1,0 +1,1 @@
+FORMA 0.10.31 — lokalny plan, zamiana ćwiczeń w obrębie sesji, wspólne sugestie obciążenia między FBW A/B/C oraz usunięcie synchronizacji i kopii w chmurze. Lokalne kopie JSON/CSV pozostają dostępne.
