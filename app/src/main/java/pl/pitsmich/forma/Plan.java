@@ -114,6 +114,36 @@ public final class Plan {
             e("bi_cable","Biceps — uginanie na wyciągu dolnym","Dolny bloczek. Uginasz łokcie z drążkiem lub liną, bez bujania.",2,10,15,60,false)
         );
     }
+    /** Exercises available as session-only substitutions, without adding them to the weekly plan. */
+    private static List<Exercise> replacementOnlyExercises() {
+        return Arrays.asList(
+            f("db_curl","Uginanie ramion z hantlami z supinacją",
+                "Trzymaj łokcie blisko tułowia. Podczas unoszenia obracaj dłonie do podchwytu; opuszczaj hantle powoli.",
+                2,10,15,75,false,1,2),
+            f("hammer_curl","Uginanie młotkowe z hantlami",
+                "Prowadź hantle chwytem neutralnym, dłonie skierowane do siebie. Nie kołysz tułowiem.",
+                2,10,15,75,false,1,2),
+            f("preacher_curl","Uginanie ramion na modlitewniku",
+                "Oprzyj ramiona o poduszkę, utrzymuj barki nieruchomo i kontroluj pełny, wygodny zakres ruchu.",
+                2,10,15,75,false,1,2)
+        );
+    }
+
+    /** Complete offline catalogue: current plan, legacy built-ins and substitution-only exercises. */
+    public static List<Exercise> catalogExercises() {
+        ArrayList<Exercise> result = new ArrayList<>();
+        for(Exercise exercise:uniqueExercises()) addUnique(result,exercise);
+        for(int workout=0;workout<3;workout++)
+            for(Exercise exercise:legacyExercises(workout)) addUnique(result,exercise);
+        for(Exercise exercise:replacementOnlyExercises()) addUnique(result,exercise);
+        return result;
+    }
+
+    private static void addUnique(List<Exercise> target,Exercise candidate) {
+        for(Exercise existing:target)if(existing.id.equals(candidate.id))return;
+        target.add(candidate);
+    }
+
     private static Exercise e(String id, String name, String description, int sets,
                               int min, int max, int rest, boolean eachSide) {
         return new Exercise(id,name,description,sets,min,max,rest,eachSide);
@@ -123,8 +153,44 @@ public final class Plan {
             if (ex.id.equals(id)) return ex;
         for(int day=0;day<3;day++)for(Exercise ex:legacyExercises(day))
             if(ex.id.equals(id))return ex;
+        for(Exercise ex:replacementOnlyExercises())if(ex.id.equals(id))return ex;
         return null;
     }
+
+    /** Default muscle groups for built-in exercises; user overrides remain in WorkoutDb. */
+    public static String defaultMuscleGroup(String id) {
+        if(id==null)return "Inne";
+        if(Arrays.asList("db_flat","smith_incline","chest_press","butterfly").contains(id))return "Klatka";
+        if(Arrays.asList("lat_wide","lat_close","lat_one","row_cable","straight_arm").contains(id))return "Plecy";
+        if(Arrays.asList("leg_press","leg_ext","leg_curl","rev_lunge").contains(id))return "Nogi";
+        if(Arrays.asList("cable_lateral","db_lateral","facepull").contains(id))return "Barki";
+        if(Arrays.asList("tri_push","tri_overhead").contains(id))return "Triceps";
+        if(Arrays.asList("bi_cable","db_curl","hammer_curl","preacher_curl").contains(id))return "Biceps";
+        if(Arrays.asList("calf","calf_standing","calf_seated").contains(id))return "Łydki";
+        if(Arrays.asList("ab_crunch","pallof","rotary_torso").contains(id))return "Core";
+        return "Inne";
+    }
+
+    /** Same-group alternatives only; never returns the current or another active-session exercise. */
+    public static List<Exercise> replacementCandidates(String currentId,
+            List<Exercise> activePlan,List<Exercise> catalogue,
+            java.util.function.Function<String,String> groupLookup) {
+        ArrayList<Exercise> result=new ArrayList<>();
+        if(currentId==null||groupLookup==null||catalogue==null)return result;
+        String currentGroup=groupLookup.apply(currentId);
+        if(currentGroup==null||currentGroup.trim().isEmpty())return result;
+        java.util.HashSet<String> activeIds=new java.util.HashSet<>();
+        if(activePlan!=null)for(Exercise exercise:activePlan)
+            if(exercise!=null&&exercise.id!=null)activeIds.add(exercise.id);
+        for(Exercise candidate:catalogue) {
+            if(candidate==null||candidate.id==null||candidate.id.equals(currentId)||
+                activeIds.contains(candidate.id))continue;
+            String candidateGroup=groupLookup.apply(candidate.id);
+            if(currentGroup.equals(candidateGroup))addUnique(result,candidate);
+        }
+        return result;
+    }
+
     public static List<Exercise> uniqueExercises() {
         ArrayList<Exercise> list = new ArrayList<>();
         for(int w=0;w<3;w++) for(Exercise ex:exercises(w)) {

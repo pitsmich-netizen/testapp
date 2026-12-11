@@ -167,6 +167,7 @@ public final class WorkoutDb extends SQLiteOpenHelper {
         if(java.util.Arrays.asList("cable_lateral","db_lateral","facepull").contains(id))return "Barki";
         if(java.util.Arrays.asList("tri_push","tri_overhead").contains(id))return "Triceps";
         if("bi_cable".equals(id))return "Biceps";
+        if(java.util.Arrays.asList("db_curl","hammer_curl","preacher_curl").contains(id))return "Biceps";
         if(java.util.Arrays.asList("calf","calf_standing","calf_seated").contains(id))return "Łydki";
         if(java.util.Arrays.asList("ab_crunch","pallof","rotary_torso").contains(id))return "Core";
         return "Inne";
@@ -444,10 +445,14 @@ public final class WorkoutDb extends SQLiteOpenHelper {
         return null;
     }
     public List<Plan.Exercise> exerciseCatalog() {
-        ArrayList<Plan.Exercise> list=new ArrayList<>(Plan.uniqueExercises());
+        ArrayList<Plan.Exercise> list=new ArrayList<>(Plan.catalogExercises());
+        java.util.HashSet<String> ids=new java.util.HashSet<>();
+        for(Plan.Exercise exercise:list)ids.add(exercise.id);
         try(Cursor c=getReadableDatabase().rawQuery("SELECT id FROM personal_exercises ORDER BY name",null)) {
             while(c.moveToNext()) {
-                Plan.Exercise ex=exerciseById(c.getString(0));
+                String id=c.getString(0);
+                if(!ids.add(id))continue;
+                Plan.Exercise ex=exerciseById(id);
                 if(ex!=null)list.add(ex);
             }
         }
@@ -474,14 +479,16 @@ public final class WorkoutDb extends SQLiteOpenHelper {
             "SELECT step_kg FROM load_settings WHERE exercise_id=?",new String[]{exercise})) {
             if(c.moveToFirst())return c.getDouble(0);
         }
-        return exercise.contains("lateral")||exercise.equals("facepull")?1.0:2.5;
+        return exercise.contains("lateral")||exercise.equals("facepull")||
+            exercise.equals("db_curl")||exercise.equals("hammer_curl")?1.0:2.5;
     }
     public int loadMultiplier(String exercise) {
         try(Cursor c=getReadableDatabase().rawQuery(
             "SELECT multiplier FROM load_settings WHERE exercise_id=?",new String[]{exercise})) {
             if(c.moveToFirst())return c.getInt(0);
         }
-        return exercise.equals("db_flat")||exercise.equals("db_lateral")||exercise.equals("rev_lunge")?2:1;
+        return exercise.equals("db_flat")||exercise.equals("db_lateral")||
+            exercise.equals("rev_lunge")||exercise.equals("db_curl")||exercise.equals("hammer_curl")?2:1;
     }
     public void saveLoadSettings(String exercise,double step,int multiplier) {
         if(exerciseById(exercise)==null||!Double.isFinite(step)||step<0.25||step>50||
