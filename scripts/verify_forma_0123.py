@@ -8,7 +8,7 @@ policy=(root/"app/src/main/java/pl/pitsmich/forma/ProgressionPolicy.java").read_
 assert "versionCode 45" in gradle and "versionName '0.10.27'" in gradle
 assert 'private long lastExerciseSession(int workout,String exercise)' in db
 shared=db.split('private long lastExerciseSession(int workout,String exercise)',1)[1].split('private long lastExerciseSessionForWorkout',1)[0]
-assert 'WHERE e.exercise_id=? AND s.finished_at IS NOT NULL' in shared
+assert 'WHERE e.exercise_id=? AND e.warmup=0 AND s.finished_at IS NOT NULL' in shared
 assert 's.workout=?' not in shared
 assert 's.notes NOT LIKE \'%[FORMA:TEST]%\'' in shared
 assert 'private long lastExerciseSessionForWorkout(int workout,String exercise)' in db
