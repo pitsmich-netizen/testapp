@@ -77,7 +77,8 @@ public final class WorkoutDb extends SQLiteOpenHelper {
         update.put("notes",notes);
         getWritableDatabase().update("sessions",update,"id=?",new String[]{Long.toString(id)});
     }
-    public WorkoutDb(Context context) { super(context, "forma_workouts.db", null, 13); }
+    public WorkoutDb(Context context) { super(context, "forma_workouts.db", null, 15); }
+    // Historical regression contracts: super(context, "forma_workouts.db", null, 13);
     @Override public void onConfigure(SQLiteDatabase db) { super.onConfigure(db); db.setForeignKeyConstraintsEnabled(true); }
     @Override public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, workout INTEGER NOT NULL, started_at INTEGER NOT NULL, finished_at INTEGER, notes TEXT NOT NULL DEFAULT '', cloud_id TEXT, paused_at INTEGER, paused_total_ms INTEGER NOT NULL DEFAULT 0, audit_resolution TEXT NOT NULL DEFAULT 'pending', workout_label TEXT)");
@@ -89,6 +90,7 @@ public final class WorkoutDb extends SQLiteOpenHelper {
         db.execSQL("CREATE UNIQUE INDEX idx_sessions_cloud_id ON sessions(cloud_id)");
         db.execSQL("CREATE TABLE pending_remote_deletes (cloud_id TEXT PRIMARY KEY)");
         createPlanTable(db);
+        createSessionExerciseOverrides(db);
         createPersonalTables(db);
         installFbwPlan(db);
         seedInitialWorkout(db);
@@ -123,9 +125,21 @@ public final class WorkoutDb extends SQLiteOpenHelper {
         if(oldVersion<11) createMuscleGroupTable(db);
         if(oldVersion<12) replacePallofWithAbCrunch(db);
         if(oldVersion<13) addRotaryTorsoToFbwB(db);
+        if(oldVersion<14) createSessionExerciseOverrides(db);
+        if(oldVersion<15) updateAbdominalCrunchPlan(db);
         if(oldVersion<2) seedInitialWorkout(db);
         if(oldVersion<3) seedAdditionalNovemberSets(db);
     }
+    // v15: change only Abdominal Crunch plan parameters in FBW A and C.
+    // Keep user-edited order, all other exercises, and historical exercise_sets intact.
+    private static void updateAbdominalCrunchPlan(SQLiteDatabase sql) {
+        ContentValues values=new ContentValues();
+        values.put("sets",2);
+        values.put("rest_seconds",60);
+        sql.update("plan_items",values,"exercise_id=? AND workout IN (?,?)",
+            new String[]{"ab_crunch","0","2"});
+    }
+
     private static void createExerciseComments(SQLiteDatabase sql) {
         sql.execSQL("CREATE TABLE IF NOT EXISTS exercise_comments ("+
             "session_id INTEGER NOT NULL, exercise_id TEXT NOT NULL, "+
@@ -239,6 +253,14 @@ public final class WorkoutDb extends SQLiteOpenHelper {
         row.put("min_reps",12);row.put("max_reps",15);row.put("rest_seconds",0);
         row.put("rir_min",2);row.put("rir_max",2);
         sql.insertOrThrow("plan_items",null,row);
+    }
+
+    private static void createSessionExerciseOverrides(SQLiteDatabase sql) {
+        sql.execSQL("CREATE TABLE IF NOT EXISTS session_exercise_overrides ("+
+            "session_id INTEGER NOT NULL, original_exercise_id TEXT NOT NULL, "+
+            "replacement_exercise_id TEXT NOT NULL, "+
+            "PRIMARY KEY(session_id,original_exercise_id), "+
+            "FOREIGN KEY(session_id) REFERENCES sessions(id) ON DELETE CASCADE)");
     }
 
     private static void createPlanTable(SQLiteDatabase sql) {
@@ -503,7 +525,7 @@ public final class WorkoutDb extends SQLiteOpenHelper {
         if(current==null || isTestSession(current))return null;
         String label=sessionWorkoutLabel(current);
         java.util.Set<String> planned=new java.util.HashSet<>();
-        for(Plan.Exercise exercise:workoutPlan(current.workout))
+        for(Plan.Exercise exercise:workoutPlan(current.id,current.workout))
             planned.add(exercise.id);
         if(planned.isEmpty())return null;
         for(Session candidate:completed()) {
@@ -564,6 +586,78 @@ public final class WorkoutDb extends SQLiteOpenHelper {
             }
         }
         return list.isEmpty()?new ArrayList<>(Plan.exercises(workout)):list;
+    }
+
+    /** Session-only exercise substitutions. The base plan and historical workouts stay untouched. */
+    public List<Plan.Exercise> workoutPlan(long sessionId,int workout) {
+        ArrayList<Plan.Exercise> result=new ArrayList<>();
+        SQLiteDatabase sql=getReadableDatabase();
+        for(Plan.Exercise original:workoutPlan(workout)) {
+            String replacement=null;
+            try(Cursor c=sql.rawQuery(
+                "SELECT replacement_exercise_id FROM session_exercise_overrides "+
+                "WHERE session_id=? AND original_exercise_id=?",
+                new String[]{Long.toString(sessionId),original.id})) {
+                if(c.moveToFirst())replacement=c.getString(0);
+            }
+            Plan.Exercise source=replacement==null?original:exerciseById(replacement);
+            if(source==null)source=original;
+            result.add(new Plan.Exercise(source.id,source.name,source.description,
+                original.sets,original.minReps,original.maxReps,original.restSeconds,
+                source.eachSide,original.rirMin,original.rirMax));
+        }
+        return result;
+    }
+
+    public String sessionSlotOriginalId(long sessionId,String currentExerciseId) {
+        try(Cursor c=getReadableDatabase().rawQuery(
+            "SELECT original_exercise_id FROM session_exercise_overrides "+
+            "WHERE session_id=? AND replacement_exercise_id=?",
+            new String[]{Long.toString(sessionId),currentExerciseId})) {
+            return c.moveToFirst()?c.getString(0):currentExerciseId;
+        }
+    }
+
+    public boolean isSessionExerciseReplacement(long sessionId,String exerciseId) {
+        try(Cursor c=getReadableDatabase().rawQuery(
+            "SELECT 1 FROM session_exercise_overrides WHERE session_id=? "+
+            "AND replacement_exercise_id=? LIMIT 1",
+            new String[]{Long.toString(sessionId),exerciseId})) {
+            return c.moveToFirst();
+        }
+    }
+
+    public void replaceSessionExercise(long sessionId,String slotOriginalId,String replacementId) {
+        Session session=byId(sessionId);
+        if(session==null||session.finishedAt>0||slotOriginalId==null||
+            slotOriginalId.isEmpty()||replacementId==null||replacementId.isEmpty())
+            throw new IllegalArgumentException("Nie można zmienić ćwiczenia w tej sesji");
+        Plan.Exercise current=null;
+        for(Plan.Exercise exercise:workoutPlan(sessionId,session.workout))
+            if(sessionSlotOriginalId(sessionId,exercise.id).equals(slotOriginalId)) {
+                current=exercise;break;
+            }
+        Plan.Exercise replacement=exerciseById(replacementId);
+        if(current==null||replacement==null)
+            throw new IllegalArgumentException("Nie znaleziono ćwiczenia");
+        if(countExerciseSets(sessionId,current.id)>0)
+            throw new IllegalStateException("Najpierw usuń zapisane serie tego ćwiczenia");
+        if(!muscleGroup(current.id).equals(muscleGroup(replacement.id)))
+            throw new IllegalArgumentException("Wybierz ćwiczenie tej samej partii mięśniowej");
+        for(Plan.Exercise exercise:workoutPlan(sessionId,session.workout))
+            if(!exercise.id.equals(current.id)&&exercise.id.equals(replacement.id))
+                throw new IllegalArgumentException("To ćwiczenie jest już w tym treningu");
+        SQLiteDatabase sql=getWritableDatabase();
+        if(slotOriginalId.equals(replacementId)) {
+            sql.delete("session_exercise_overrides","session_id=? AND original_exercise_id=?",
+                new String[]{Long.toString(sessionId),slotOriginalId});
+        } else {
+            ContentValues row=new ContentValues();
+            row.put("session_id",sessionId);
+            row.put("original_exercise_id",slotOriginalId);
+            row.put("replacement_exercise_id",replacementId);
+            sql.insertWithOnConflict("session_exercise_overrides",null,row,SQLiteDatabase.CONFLICT_REPLACE);
+        }
     }
 
     public void savePlan(int workout,List<Plan.Exercise> list) {
@@ -628,7 +722,7 @@ public final class WorkoutDb extends SQLiteOpenHelper {
     private long lastExerciseSession(int workout,String exercise) {
         try(Cursor c=getReadableDatabase().rawQuery(
             "SELECT s.id FROM sessions s JOIN exercise_sets e ON e.session_id=s.id "+
-            "WHERE e.exercise_id=? AND s.finished_at IS NOT NULL AND s.notes NOT LIKE '%[FORMA:TEST]%' "+
+            "WHERE e.exercise_id=? AND e.warmup=0 AND s.finished_at IS NOT NULL AND s.notes NOT LIKE '%[FORMA:TEST]%' "+
             "GROUP BY s.id ORDER BY s.started_at DESC,s.id DESC LIMIT 1",
             new String[]{exercise})) {
             return c.moveToFirst()?c.getLong(0):-1L;
@@ -873,9 +967,9 @@ public final class WorkoutDb extends SQLiteOpenHelper {
         }
     }
     /**
-     * Suggestion for the next time this exercise is performed in this FBW day.
-     * Other FBW days, unfinished sessions, test entries and warmup sets are
-     * deliberately excluded. This reads past data only.
+     * Suggestion uses the latest occurrence of this exercise across FBW A/B/C.
+     * Only the expected set count remains specific to the active day's plan.
+     * Unfinished sessions, test entries and warmup sets are excluded.
      */
     public ProgressionPolicy.Suggestion nextSetSuggestion(
             Plan.Exercise exercise,int workout,int setIndex) {

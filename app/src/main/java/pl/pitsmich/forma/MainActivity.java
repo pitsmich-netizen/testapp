@@ -91,7 +91,6 @@ public final class MainActivity extends Activity {
 
     private WorkoutDb db;
     private Updater updater;
-    private CloudSync cloud;
     private LinearLayout root, content;
     private ScrollView contentScroll;
     private LinearLayout expandedCard;
@@ -191,7 +190,7 @@ public final class MainActivity extends Activity {
         android.content.SharedPreferences p=getSharedPreferences("forma_session_ui",0);
         if(p.getLong("session_id",-1)!=active.id)return "";
         String saved=p.getString("exercise_id","");
-        return exerciseInWorkout(active.workout,saved)?saved:"";
+        return db.workoutPlan(active.id,active.workout).stream().anyMatch(e->e.id.equals(saved))?saved:"";
     }
     private void rememberActiveExercise() {
         if(!page.equals("session")||db==null)return;
@@ -203,7 +202,7 @@ public final class MainActivity extends Activity {
     }
     private void openActiveSession(WorkoutDb.Session active) {
         if(openSession!=active.id||!page.equals("session")||
-            !exerciseInWorkout(active.workout,expandedExerciseId))
+            !db.workoutPlan(active.id,active.workout).stream().anyMatch(e->e.id.equals(expandedExerciseId)))
             expandedExerciseId=savedActiveExercise(active);
         openSession=active.id;openWorkout=active.workout;page="session";
     }
@@ -242,7 +241,6 @@ public final class MainActivity extends Activity {
         getWindow().setNavigationBarColor(BG);
         db=new WorkoutDb(this);
         updater=new Updater(this);
-        cloud=new CloudSync(this,db);
         RestTimer.reschedule(this);
         restUntil=RestTimer.endTime(this);
         if(state!=null) {
@@ -355,7 +353,6 @@ public final class MainActivity extends Activity {
         if(Build.VERSION.SDK_INT>=33 && modernBackCallback!=null)
             getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(modernBackCallback);
         handler.removeCallbacks(ticker);
-        if(cloud!=null)cloud.close();
         db.close();
         super.onDestroy();
     }
@@ -1138,7 +1135,6 @@ public final class MainActivity extends Activity {
             headline(content,"Ustawienia");
             add(content,text("Aktualizacje ↻ w prawym górnym rogu; dotknij wersji, aby otworzyć zaawansowane OTA.",12,MUTED,false));
             space(content,13);
-            settingsEntry("♙","Konto i synchronizacja","Supabase, logowanie i stan chmury","cloud");
             settingsEntry("◷","Trening i timer","Przerwy, dźwięki i automatyczne przejście","timer");
             settingsEntry("◐","Wygląd aplikacji","Preferencje wyświetlania","appearance");
             settingsEntry("▣","Kopie zapasowe","Eksport CSV, JSON i przywracanie","backup");
@@ -1149,30 +1145,7 @@ public final class MainActivity extends Activity {
         add(content,back);
         back.setOnClickListener(v->{settingsSection="";render();});
         space(content,6);
-        if(settingsSection.equals("cloud")) {
-            headline(content,"Konto i synchronizacja");
-        LinearLayout cloudCard=card(content);
-        smallLabel(cloudCard,"KOPIA W CHMURZE");
-        space(cloudCard,8);
-        add(cloudCard,text(cloud.signedIn()?"Konto Supabase połączone":"Twoje treningi są zapisane na telefonie",18,TEXT,true));
-        space(cloudCard,6);
-        add(cloudCard,text(cloud.signedIn()?"Możesz synchronizować historię z chmurą.":"Logowanie jest opcjonalne. Aplikacja działa też offline.",15,MUTED,false));
-        space(cloudCard,12);
-        Button syncButton=button(cloud.signedIn()?"Synchronizuj teraz":"Zaloguj się / utwórz konto",true);
-        add(cloudCard,syncButton);
-        syncButton.setOnClickListener(v->{if(cloud.signedIn())runCloudSync();else showCloudLogin();});
-        if(cloud.signedIn()) {
-            space(cloudCard,6);
-            Button logout=button("Wyloguj",false);
-            add(cloudCard,logout);
-            logout.setOnClickListener(v->new AlertDialog.Builder(this)
-                .setTitle("Wylogować?")
-                .setMessage("Treningi zapisane lokalnie pozostaną na telefonie.")
-                .setNegativeButton("Anuluj",null)
-                .setPositiveButton("Wyloguj",(d,w)->{cloud.signOut();render();}).show());
-        }
-
-        } else if(settingsSection.equals("backup")) {
+        if(settingsSection.equals("backup")) {
             headline(content,"Kopie zapasowe");
         LinearLayout backup=card(content);
         smallLabel(backup,"EKSPORT DANYCH");
@@ -1342,49 +1315,6 @@ public final class MainActivity extends Activity {
         add(target,entry);
     }
 
-    private void showCloudLogin() {
-        LinearLayout form=col();
-        form.setPadding(dp(18),dp(8),dp(18),0);
-        TextView intro=text("Logowanie służy wyłącznie do synchronizacji historii treningowej z Twoim kontem Supabase.",13,MUTED,false);
-        add(form,intro);space(form,12);
-        EditText email=new EditText(this);
-        email.setSingleLine(true);
-        email.setHint("Adres e-mail");
-        email.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-        add(form,email);
-        space(form,7);
-        EditText pass=new EditText(this);
-        pass.setSingleLine(true);
-        pass.setHint("Hasło");
-        pass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        add(form,pass);
-        new AlertDialog.Builder(this)
-            .setTitle("Chmura FORMA")
-            .setView(form)
-            .setNegativeButton("Anuluj",null)
-            .setNeutralButton("Utwórz konto",(dialog,which)->{
-                cloud.signIn(email.getText().toString(),pass.getText().toString(),true,(ok,msg)->{
-                    new AlertDialog.Builder(this).setTitle(ok?"Supabase":"Błąd logowania")
-                        .setMessage(msg).setPositiveButton("OK",null).show();
-                    if(ok)render();
-                });
-            })
-            .setPositiveButton("Zaloguj",(dialog,which)->{
-                cloud.signIn(email.getText().toString(),pass.getText().toString(),false,(ok,msg)->{
-                    new AlertDialog.Builder(this).setTitle(ok?"Synchronizacja":"Błąd logowania")
-                        .setMessage(msg).setPositiveButton("OK",null).show();
-                    if(ok)render();
-                });
-            })
-            .show();
-    }
-    private void runCloudSync() {
-        Toast.makeText(this,"Synchronizowanie treningów…",Toast.LENGTH_SHORT).show();
-        cloud.sync((ok,msg)->{
-            Toast.makeText(this,(ok?"✓ ":"Błąd: ")+msg,Toast.LENGTH_LONG).show();
-            if(ok && (page.equals("history")||page.equals("progress"))) render();
-        });
-    }
     private void startWorkout(int workout) {
         WorkoutDb.Session active=db.active();
         if(active!=null) {
@@ -1442,7 +1372,7 @@ public final class MainActivity extends Activity {
     private void showFixedSessionHeader() {
         if(openSession<0) return;
         plannedSets=0;
-        for(Plan.Exercise e:db.workoutPlan(openWorkout)) plannedSets+=db.expectedSets(openWorkout,e);
+        for(Plan.Exercise e:db.workoutPlan(openSession,openWorkout)) plannedSets+=db.expectedSets(openWorkout,e);
 
         // The workout header replaces the global brand toolbar: centered day title,
         // unobtrusive back affordance, and the session menu in the upper right.
@@ -1623,7 +1553,7 @@ public final class MainActivity extends Activity {
 
     private void showSession() {
         if(openSession<0) {page="plan";render();return;}
-        List<Plan.Exercise> exercises=db.workoutPlan(openWorkout);
+        List<Plan.Exercise> exercises=db.workoutPlan(openSession,openWorkout);
         if(expandedExerciseId.isEmpty() && !exercises.isEmpty()) {
             for(Plan.Exercise e:exercises) {
                 if(db.countExerciseSets(openSession,e.id)<db.expectedSets(openWorkout,e)) {
@@ -1715,7 +1645,13 @@ public final class MainActivity extends Activity {
             detailsToggle.setTextSize(12);
             detailsToggle.setMinHeight(dp(33));
             shortcuts.addView(detailsToggle,new LinearLayout.LayoutParams(0,dp(33),1));
+            TextView replace=actionLabel("⇄ Zamień",SKY);
+            replace.setTextSize(12);
+            replace.setGravity(Gravity.CENTER);
+            replace.setContentDescription("Zamień ćwiczenie tylko w bieżącym treningu");
+            shortcuts.addView(replace,new LinearLayout.LayoutParams(-2,dp(33)));
             shortcuts.addView(commentLink,new LinearLayout.LayoutParams(-2,dp(33)));
+            replace.setOnClickListener(v->showExerciseReplacementDialog(ex));
             add(body,shortcuts);
             LinearLayout exerciseDetails=col();
             exerciseDetails.setVisibility(View.GONE);
@@ -1809,12 +1745,50 @@ public final class MainActivity extends Activity {
         pause.setOnClickListener(v->pauseWorkout());
     }
 
+    private void showExerciseReplacementDialog(Plan.Exercise current) {
+        List<Plan.Exercise> activePlan=db.workoutPlan(openSession,openWorkout);
+        java.util.HashSet<String> activeIds=new java.util.HashSet<>();
+        for(Plan.Exercise exercise:activePlan)activeIds.add(exercise.id);
+        String group=db.muscleGroup(current.id);
+        java.util.ArrayList<Plan.Exercise> candidates=new java.util.ArrayList<>();
+        for(Plan.Exercise candidate:db.exerciseCatalog()) {
+            if(candidate.id.equals(current.id)||activeIds.contains(candidate.id))continue;
+            if(group.equals(db.muscleGroup(candidate.id)))candidates.add(candidate);
+        }
+        candidates.sort((a,b)->a.name.compareToIgnoreCase(b.name));
+        if(candidates.isEmpty()) {
+            Toast.makeText(this,"Brak innych ćwiczeń w partii: "+group,Toast.LENGTH_LONG).show();
+            return;
+        }
+        String[] labels=new String[candidates.size()];
+        for(int i=0;i<candidates.size();i++)labels[i]=candidates.get(i).name;
+        String slotOriginalId=db.sessionSlotOriginalId(openSession,current.id);
+        new AlertDialog.Builder(this)
+            .setTitle("Zamień · "+current.name)
+            .setMessage("Tylko w tym treningu. Plan i wcześniejsze wyniki pozostaną bez zmian. Ciężar dobierz od nowa.")
+            .setItems(labels,(dialog,index)->{
+                Plan.Exercise selected=candidates.get(index);
+                try {
+                    db.replaceSessionExercise(openSession,slotOriginalId,selected.id);
+                    expandedExerciseId=selected.id;
+                    editingSetExercise="";editingSetIndex=-1;
+                    renderKeepingSessionPosition();
+                    Toast.makeText(this,"Zamieniono na: "+selected.name,Toast.LENGTH_SHORT).show();
+                } catch(IllegalStateException error) {
+                    Toast.makeText(this,error.getMessage(),Toast.LENGTH_LONG).show();
+                } catch(Exception error) {
+                    Toast.makeText(this,"Nie udało się zamienić ćwiczenia: "+error.getMessage(),Toast.LENGTH_LONG).show();
+                }
+            })
+            .setNegativeButton("Anuluj",null).show();
+    }
+
     // A rest period is needed after the final set of an exercise when another
     // planned exercise still has uncompleted working sets. This does not depend
     // on the user's auto-advance preference.
     private boolean hasAnotherPendingExercise(Plan.Exercise finished) {
         if(openSession<0)return false;
-        for(Plan.Exercise other:db.workoutPlan(openWorkout)) {
+        for(Plan.Exercise other:db.workoutPlan(openSession,openWorkout)) {
             if(other.id.equals(finished.id))continue;
             if(db.countExerciseSets(openSession,other.id)<db.expectedSets(openWorkout,other))
                 return true;
@@ -1826,7 +1800,7 @@ public final class MainActivity extends Activity {
         if(openSession<0 || !getSharedPreferences("forma_settings",0).getBoolean("auto_next",true))
             return;
         if(db.countExerciseSets(openSession,current.id)!=db.expectedSets(openWorkout,current))return;
-        List<Plan.Exercise> exercises=db.workoutPlan(openWorkout);
+        List<Plan.Exercise> exercises=db.workoutPlan(openSession,openWorkout);
         for(int i=0;i<exercises.size()-1;i++) {
             if(!exercises.get(i).id.equals(current.id))continue;
             expandedExerciseId=exercises.get(i+1).id;
@@ -1858,6 +1832,10 @@ public final class MainActivity extends Activity {
                 (dialog,index)->{
                     if(count[0]>=12){
                         Toast.makeText(this,"Maksymalnie 12 serii roboczych na ćwiczenie",Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    if(index==1 && db.isSessionExerciseReplacement(openSession,exercise.id)) {
+                        Toast.makeText(this,"Zamiana obowiązuje tylko w tym treningu",Toast.LENGTH_SHORT).show();
                         return;
                     }
                     if(index==1) {
@@ -2335,7 +2313,6 @@ public final class MainActivity extends Activity {
                 expandedExerciseId="";
                 page="plan";
                 render();
-                if(cloud.signedIn())runCloudSync();
             }).show();
     }
     private void finishWorkout() {
@@ -2355,8 +2332,7 @@ public final class MainActivity extends Activity {
                     expandedExerciseId="";
                     page="plan";
                     render();
-                    if(cloud.signedIn())runCloudSync();
-                }).show();
+                    }).show();
             return;
         }
         new AlertDialog.Builder(this)
@@ -2373,7 +2349,6 @@ public final class MainActivity extends Activity {
                 expandedExerciseId="";
                 page="summary";
                 render();
-                if(cloud.signedIn())runCloudSync();
             }).show();
     }
 
@@ -2966,15 +2941,13 @@ public final class MainActivity extends Activity {
         new AlertDialog.Builder(this)
             .setTitle("Usunąć trening?")
             .setMessage(db.sessionWorkoutLabel(session)+" • "+date(session.startedAt)+
-                "\n\nUsunięte zostaną wszystkie serie oraz ich wyniki w progresie. "+
-                "Jeżeli korzystasz z chmury, usunięcie zostanie przesłane także do Supabase.")
+                "\n\nUsunięte zostaną wszystkie serie oraz ich wyniki w progresie.")
             .setNegativeButton("Anuluj",null)
             .setPositiveButton("Usuń na stałe",(d,w)->{
                 db.deleteSession(session.id);
                 detailSession=-1;
                 page="history";
                 render();
-                if(cloud.signedIn())runCloudSync();
             }).show();
     }
 
@@ -2982,7 +2955,6 @@ public final class MainActivity extends Activity {
         detailSession=-1;
         page="history";
         renderFromBack();
-        if(cloud.signedIn())runCloudSync();
     }
 
     private void changeWorkoutDate(WorkoutDb.Session session) {

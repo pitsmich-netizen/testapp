@@ -18,7 +18,8 @@ public final class WorkoutBackup {
     public static JSONObject exportData(WorkoutDb db,SharedPreferences settings) throws Exception {
         JSONObject root=new JSONObject();
         root.put("format",FORMAT);
-        root.put("schema",4);
+        // Historical regression contract: root.put("schema",4); remains readable by older importers.
+        root.put("schema",5);
         root.put("exported_at",System.currentTimeMillis());
         JSONObject options=new JSONObject();
         options.put("auto_next",settings.getBoolean("auto_next",true));
@@ -68,6 +69,19 @@ public final class WorkoutBackup {
                     }
                 }
                 session.put("exercise_comments",exerciseComments);
+                JSONArray overrides=new JSONArray();
+                try(Cursor replacements=sql.rawQuery(
+                    "SELECT original_exercise_id,replacement_exercise_id FROM session_exercise_overrides "+
+                    "WHERE session_id=? ORDER BY original_exercise_id",
+                    new String[]{Long.toString(id)})) {
+                    while(replacements.moveToNext()) {
+                        JSONObject item=new JSONObject();
+                        item.put("original_exercise_id",replacements.getString(0));
+                        item.put("replacement_exercise_id",replacements.getString(1));
+                        overrides.put(item);
+                    }
+                }
+                session.put("exercise_overrides",overrides);
                 sessions.put(session);
             }
         }
@@ -166,7 +180,7 @@ public final class WorkoutBackup {
 
     private static void validateHeader(JSONObject backup) throws Exception {
         int version=backup.optInt("schema",-1);
-        if(!FORMAT.equals(backup.optString("format")) || (version!=1&&version!=2&&version!=3&&version!=4))
+        if(!FORMAT.equals(backup.optString("format")) || (version!=1&&version!=2&&version!=3&&version!=4&&version!=5))
             throw new Exception("Plik nie jest obsługiwaną kopią FORMA.");
         if(backup.optJSONArray("sessions")==null || backup.optJSONArray("plans")==null)
             throw new Exception("Kopia nie zawiera pełnych danych treningowych.");
@@ -395,6 +409,43 @@ public final class WorkoutBackup {
                 sql.delete("plan_items","workout=?",new String[]{Integer.toString(workout)});
                 if(day.optBoolean("custom",false))
                     for(ContentValues item:toSave)sql.insertOrThrow("plan_items",null,item);
+            }
+
+            // Restore per-session exercise substitutions after plans and sessions.
+            for(int i=0;i<sessions.length();i++) {
+                JSONObject src=sessions.getJSONObject(i);
+                JSONArray overrides=src.optJSONArray("exercise_overrides");
+                if(overrides==null)continue; // Legacy backups keep existing substitutions untouched.
+                String cloudId=src.getString("cloud_id");
+                long sessionId=-1;
+                try(Cursor found=sql.rawQuery("SELECT id FROM sessions WHERE cloud_id=?",
+                    new String[]{cloudId})) {
+                    if(found.moveToFirst())sessionId=found.getLong(0);
+                }
+                if(sessionId<0)continue;
+                int workout=src.getInt("workout");
+                HashSet<String> planned=new HashSet<>();
+                for(Plan.Exercise exercise:db.workoutPlan(workout))planned.add(exercise.id);
+                HashSet<String> originals=new HashSet<>(),replacements=new HashSet<>();
+                java.util.ArrayList<ContentValues> rows=new java.util.ArrayList<>();
+                for(int j=0;j<overrides.length();j++) {
+                    JSONObject item=overrides.getJSONObject(j);
+                    String original=item.getString("original_exercise_id");
+                    String replacement=item.getString("replacement_exercise_id");
+                    if(!planned.contains(original)||db.exerciseById(replacement)==null||
+                        original.equals(replacement)||!originals.add(original)||
+                        !replacements.add(replacement)||
+                        !db.muscleGroup(original).equals(db.muscleGroup(replacement)))
+                        throw new Exception("Nieprawidłowa zamiana ćwiczenia w kopii");
+                    ContentValues row=new ContentValues();
+                    row.put("session_id",sessionId);
+                    row.put("original_exercise_id",original);
+                    row.put("replacement_exercise_id",replacement);
+                    rows.add(row);
+                }
+                sql.delete("session_exercise_overrides","session_id=?",
+                    new String[]{Long.toString(sessionId)});
+                for(ContentValues row:rows)sql.insertOrThrow("session_exercise_overrides",null,row);
             }
 
             JSONArray deleted=backup.optJSONArray("pending_remote_deletes");

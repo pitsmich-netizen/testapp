@@ -10,7 +10,7 @@ timer=(root/"app/src/main/java/pl/pitsmich/forma/RestTimer.java").read_text(enco
 assert "versionCode 45" in gradle and "versionName '0.10.27'" in gradle
 assert 'super(context, "forma_workouts.db", null, 13);' in db
 assert "public Session previousCompletedForCurrentPlan(Session current)" in db
-assert "for(Plan.Exercise exercise:workoutPlan(current.workout))" in db
+assert "for(Plan.Exercise exercise:workoutPlan(current.id,current.workout))" in db
 assert "isTestSession(candidate)" in db
 assert "candidate.startedAt>=current.startedAt" in db
 assert "label.equals(sessionWorkoutLabel(candidate))" in db

@@ -9,7 +9,7 @@ db=(root/"app/src/main/java/pl/pitsmich/forma/WorkoutDb.java").read_text(encodin
 gradle=(root/"app/build.gradle").read_text(encoding="utf8")
 assert "versionCode 45" in gradle and "versionName '0.10.27'" in gradle
 assert "private boolean hasAnotherPendingExercise(Plan.Exercise finished)" in ui
-assert "for(Plan.Exercise other:db.workoutPlan(openWorkout))" in ui
+assert "for(Plan.Exercise other:db.workoutPlan(openSession,openWorkout))" in ui
 assert "if(other.id.equals(finished.id))continue;" in ui
 assert "db.countExerciseSets(openSession,other.id)<db.expectedSets(openWorkout,other)" in ui
 assert "boolean anotherExercisePending=!moreSets && hasAnotherPendingExercise(ex);" in ui

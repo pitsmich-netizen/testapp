@@ -11,7 +11,6 @@ def read(filename):
 db=read("app/src/main/java/pl/pitsmich/forma/WorkoutDb.java")
 ui=read("app/src/main/java/pl/pitsmich/forma/MainActivity.java")
 backup=read("app/src/main/java/pl/pitsmich/forma/WorkoutBackup.java")
-cloud=read("app/src/main/java/pl/pitsmich/forma/CloudSync.java")
 timer=read("app/src/main/java/pl/pitsmich/forma/RestTimer.java")
 gradle=read("app/build.gradle")
 
@@ -21,7 +20,6 @@ assert "if(oldVersion<6)" in db and "if(oldVersion<7)" in db
 assert "audit_resolution" in db and "plan_items" in db
 for column in ("rir", "note", "warmup"):
     assert f"ALTER TABLE exercise_sets ADD COLUMN {column} " in db
-    assert column in cloud
 assert "e.warmup=0" in db and "CASE WHEN e.warmup=0" in db
 assert "workoutPlan(" in db and "savePlan(" in db and "previousWorkout(" in db
 assert "showPlanEditor()" in ui and "showCalendar()" in ui

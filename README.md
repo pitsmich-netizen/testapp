@@ -10,7 +10,7 @@
 - **Tygodniowe statystyki:** liczba sesji, seria robocza, objętość, poprzedni tydzień i podział na główne partie. Ćwiczenia wielostawowe liczone tylko do jednej kategorii, a niewskazane własne ćwiczenia trafiają do „Inne”.
 - **Wygląd:** ustawienie układu kompaktowego/standardowego oraz wielkości tekstu.
 - **Porównania:** nie porównujemy na siłę FBW A z dawnym GÓRA A; porównujemy tylko te same etykiety planu i podobną listę ćwiczeń.
-- **Bez migracji SQLite:** plan FBW 1.0, zapisane serie, chmura, eksport JSON i podpisane OTA pozostają zachowane.
+- **Bez migracji SQLite:** plan FBW 1.0, zapisane serie, lokalny eksport JSON i podpisane OTA pozostają zachowane.
 
 ## FORMA 0.8.5 — szybkie OTA i spójniejsze ekrany szczegółowe
 
@@ -72,31 +72,20 @@ Stały ciężar w seriach roboczych, technika i docelowy RIR ważniejsze niż au
 - Wstrzymywanie/wznawianie sesji, anulowanie sesji i automatyczne usuwanie pustych treningów.
 - Edycja zakończonych treningów: zmiana daty, notatki, poszczególnych serii, dodawanie/usuwanie serii i kasowanie całej sesji.
 - Naprawione OTA: FileProvider wskazuje katalog APK zamiast samego pliku, a instalator korzysta z systemowego ACTION_INSTALL_PACKAGE.
-- Kopia treningów w Supabase obsługuje też kasowanie/edycję sesji i serii, zapobiegając ponownemu pojawianiu się usuniętych wpisów.
 - Nowy przejrzysty interfejs z dolną nawigacją, dużymi polami ciężaru i powtórzeń, rozwijanymi ćwiczeniami i timerem zawsze widocznym podczas treningu.
 - Kompletny plan 3 dni z opisami ćwiczeń, liczbą serii, zakresem powtórzeń i przerwami.
 - Zapis ciężaru i powtórzeń **w każdej serii**; sugestie na podstawie ostatniej wykonanej sesji.
 - Dodatkowe serie ponad plan, korekta zapisanej serii, usuwanie przez dłuższe przytrzymanie „Zmień”.
-- Zapisywanie lokalnie w SQLite, bez konieczności logowania. Synchronizacja z chmurą jest opcjonalna.
+- Wszystkie wyniki są zapisywane lokalnie w SQLite; aplikacja nie wymaga konta ani synchronizacji z chmurą.
 - Historia treningów, podgląd serii i progres poszczególnych ćwiczeń.
 - Timer przerw (autostart po zapisaniu serii; 60 / 90 / 120 s, +15 s, pomiń) oraz licznik czasu sesji.
 - Eksport historii do CSV.
 - **Import notatek:** sesja Góra A z 18.11.2026, 18 serii, z oryginalnymi ciężarami i uwagą „2 linki”.
 - **OTA:** gotowe: najnowsze podpisane wydanie [FORMA 0.8.2](https://github.com/pitsmich-netizen/testapp/releases/tag/v0.8.2), automatyczne sprawdzanie nowszych wersji na GitHub Releases, weryfikacja SHA-256 i podpisu oraz instalacja za potwierdzeniem w Androidzie.
 
-## Kopia treningów w Supabase (opcjonalna)
-- Bez konta FORMA działa w pełni offline.
-- Gdy potrzebujesz kopii w chmurze, w **Ustawieniach** wybierz **Zaloguj się / utwórz konto**.
-- Rejestracja konta może wymagać potwierdzenia wiadomości e-mail.
-- Po zalogowaniu możesz ręcznie zsynchronizować sesje; synchronizacja uruchamia się także po zakończeniu kolejnego treningu.
-- Twoje dane przechowujemy w tabelach `public.forma_sessions` i `public.forma_sets`, z **RLS i powiązaniem z auth.uid()**.
-- Token logowania jest zaszyfrowany lokalnie kluczem z Android Keystore; aplikacja nie posiada klucza `service_role`.
-- Synchronizacja obejmuje ukończone sesje i serie (również zmiany/usunięcia, RIR, notatki, rozgrzewki i status audytu). Nie testowano jeszcze pełnego scenariusza logowania i przywracania na drugim fizycznym telefonie, dlatego zachowuj też plik JSON.\n- Własne plany i ustawienia telefonu nie są jeszcze synchronizowane automatycznie z Supabase — do pełnego przeniesienia użyj [kopii JSON](docs/BACKUP.md).
-- Supabase ma w projekcie Retail QR osobne tabele — nie zmieniamy ich.
-
 ## Prywatność
-- Wyniki przechowywane są na urządzeniu. Do Supabase trafiają tylko po dobrowolnym zalogowaniu i synchronizacji.
-- Połączenie z Internetem służy do aktualizacji OTA oraz — wyłącznie po zalogowaniu — do kopii historii w Supabase.
+- Wyniki treningów pozostają na urządzeniu. Kopię możesz samodzielnie wyeksportować do pliku JSON lub CSV.
+- Połączenie z Internetem służy wyłącznie do sprawdzania aktualizacji OTA.
 - Przed odinstalowaniem eksportuj dane do CSV (backup Androida celowo wyłączony).
 - Nie loguje kont, nie wyświetla reklam.
 
