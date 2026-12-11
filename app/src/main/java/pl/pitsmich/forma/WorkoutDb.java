@@ -161,15 +161,7 @@ public final class WorkoutDb extends SQLiteOpenHelper {
             "exercise_id TEXT PRIMARY KEY, muscle_group TEXT NOT NULL)");
     }
     private static String defaultMuscleGroup(String id) {
-        if(java.util.Arrays.asList("db_flat","smith_incline","chest_press","butterfly").contains(id))return "Klatka";
-        if(java.util.Arrays.asList("lat_wide","lat_close","lat_one","row_cable","straight_arm").contains(id))return "Plecy";
-        if(java.util.Arrays.asList("leg_press","leg_ext","leg_curl","rev_lunge").contains(id))return "Nogi";
-        if(java.util.Arrays.asList("cable_lateral","db_lateral","facepull").contains(id))return "Barki";
-        if(java.util.Arrays.asList("tri_push","tri_overhead").contains(id))return "Triceps";
-        if("bi_cable".equals(id))return "Biceps";
-        if(java.util.Arrays.asList("calf","calf_standing","calf_seated").contains(id))return "Łydki";
-        if(java.util.Arrays.asList("ab_crunch","pallof","rotary_torso").contains(id))return "Core";
-        return "Inne";
+        return Plan.defaultMuscleGroup(id);
     }
     public String muscleGroup(String exerciseId) {
         if(exerciseId==null||exerciseId.isEmpty())return "Inne";
@@ -444,10 +436,14 @@ public final class WorkoutDb extends SQLiteOpenHelper {
         return null;
     }
     public List<Plan.Exercise> exerciseCatalog() {
-        ArrayList<Plan.Exercise> list=new ArrayList<>(Plan.uniqueExercises());
+        ArrayList<Plan.Exercise> list=new ArrayList<>(Plan.catalogExercises());
+        java.util.HashSet<String> ids=new java.util.HashSet<>();
+        for(Plan.Exercise exercise:list)ids.add(exercise.id);
         try(Cursor c=getReadableDatabase().rawQuery("SELECT id FROM personal_exercises ORDER BY name",null)) {
             while(c.moveToNext()) {
-                Plan.Exercise ex=exerciseById(c.getString(0));
+                String id=c.getString(0);
+                if(!ids.add(id))continue;
+                Plan.Exercise ex=exerciseById(id);
                 if(ex!=null)list.add(ex);
             }
         }
