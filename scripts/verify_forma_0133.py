@@ -10,7 +10,7 @@ main = (root / "app/src/main/java/pl/pitsmich/forma/MainActivity.java").read_tex
 gradle = (root / "app/build.gradle").read_text()
 
 assert "versionCode 51" in gradle and "versionName '0.10.33'" in gradle
-catalogue_ids = set(re.findall(r'(?:f|e)\\("([^"]+)"', plan))
+catalogue_ids = set(re.findall(r'(?:f|e)\("([^"]+)"', plan))
 guide_ids = set(re.findall(r'case "([^"]+)"', guides))
 missing = sorted(catalogue_ids - guide_ids)
 assert not missing, f"Missing technique guides for built-in exercises: {missing}"
