@@ -967,9 +967,9 @@ public final class WorkoutDb extends SQLiteOpenHelper {
         }
     }
     /**
-     * Suggestion for the next time this exercise is performed in this FBW day.
-     * Other FBW days, unfinished sessions, test entries and warmup sets are
-     * deliberately excluded. This reads past data only.
+     * Suggestion uses the latest occurrence of this exercise across FBW A/B/C.
+     * Only the expected set count remains specific to the active day's plan.
+     * Unfinished sessions, test entries and warmup sets are excluded.
      */
     public ProgressionPolicy.Suggestion nextSetSuggestion(
             Plan.Exercise exercise,int workout,int setIndex) {
