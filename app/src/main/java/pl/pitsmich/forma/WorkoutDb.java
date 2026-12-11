@@ -470,14 +470,16 @@ public final class WorkoutDb extends SQLiteOpenHelper {
             "SELECT step_kg FROM load_settings WHERE exercise_id=?",new String[]{exercise})) {
             if(c.moveToFirst())return c.getDouble(0);
         }
-        return exercise.contains("lateral")||exercise.equals("facepull")?1.0:2.5;
+        return exercise.contains("lateral")||exercise.equals("facepull")||
+            exercise.equals("db_curl")||exercise.equals("hammer_curl")?1.0:2.5;
     }
     public int loadMultiplier(String exercise) {
         try(Cursor c=getReadableDatabase().rawQuery(
             "SELECT multiplier FROM load_settings WHERE exercise_id=?",new String[]{exercise})) {
             if(c.moveToFirst())return c.getInt(0);
         }
-        return exercise.equals("db_flat")||exercise.equals("db_lateral")||exercise.equals("rev_lunge")?2:1;
+        return exercise.equals("db_flat")||exercise.equals("db_lateral")||
+            exercise.equals("rev_lunge")||exercise.equals("db_curl")||exercise.equals("hammer_curl")?2:1;
     }
     public void saveLoadSettings(String exercise,double step,int multiplier) {
         if(exerciseById(exercise)==null||!Double.isFinite(step)||step<0.25||step>50||
