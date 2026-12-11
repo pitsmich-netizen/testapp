@@ -27,7 +27,7 @@ assert "Plan.catalogExercises()" in db
 assert "activeIds.contains(candidate.id)" in plan
 assert "currentGroup.equals(candidateGroup)" in plan
 assert "db.workoutPlan(openSession,openWorkout)" in main
-assert "db.replaceSessionExercise(openSession,slotOriginalId,selected.id)" in main
+assert "db.replaceSessionExercise(openSession,slotOriginalId,candidate.id)" in main
 assert "db.isSessionExerciseReplacement(openSession,exercise.id)" in main
 # Verify session overrides are isolated by session and do not mutate the base plan.
 sql=sqlite3.connect(":memory:")
