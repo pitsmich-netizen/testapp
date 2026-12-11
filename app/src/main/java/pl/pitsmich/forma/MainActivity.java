@@ -91,7 +91,6 @@ public final class MainActivity extends Activity {
 
     private WorkoutDb db;
     private Updater updater;
-    private CloudSync cloud;
     private LinearLayout root, content;
     private ScrollView contentScroll;
     private LinearLayout expandedCard;
@@ -242,7 +241,6 @@ public final class MainActivity extends Activity {
         getWindow().setNavigationBarColor(BG);
         db=new WorkoutDb(this);
         updater=new Updater(this);
-        cloud=new CloudSync(this,db);
         RestTimer.reschedule(this);
         restUntil=RestTimer.endTime(this);
         if(state!=null) {
@@ -355,7 +353,6 @@ public final class MainActivity extends Activity {
         if(Build.VERSION.SDK_INT>=33 && modernBackCallback!=null)
             getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(modernBackCallback);
         handler.removeCallbacks(ticker);
-        if(cloud!=null)cloud.close();
         db.close();
         super.onDestroy();
     }
@@ -1138,7 +1135,6 @@ public final class MainActivity extends Activity {
             headline(content,"Ustawienia");
             add(content,text("Aktualizacje ↻ w prawym górnym rogu; dotknij wersji, aby otworzyć zaawansowane OTA.",12,MUTED,false));
             space(content,13);
-            settingsEntry("♙","Konto i synchronizacja","Supabase, logowanie i stan chmury","cloud");
             settingsEntry("◷","Trening i timer","Przerwy, dźwięki i automatyczne przejście","timer");
             settingsEntry("◐","Wygląd aplikacji","Preferencje wyświetlania","appearance");
             settingsEntry("▣","Kopie zapasowe","Eksport CSV, JSON i przywracanie","backup");
@@ -1149,78 +1145,7 @@ public final class MainActivity extends Activity {
         add(content,back);
         back.setOnClickListener(v->{settingsSection="";render();});
         space(content,6);
-        if(settingsSection.equals("cloud")) {
-            headline(content,"Konto i synchronizacja");
-        LinearLayout cloudCard=card(content);
-        smallLabel(cloudCard,"KOPIA W CHMURZE");
-        space(cloudCard,8);
-        add(cloudCard,text(cloud.signedIn()?"Konto Supabase połączone":"Twoje treningi są zapisane na telefonie",18,TEXT,true));
-        space(cloudCard,6);
-        add(cloudCard,text(cloud.signedIn()?"Możesz synchronizować historię z chmurą.":"Logowanie jest opcjonalne. Aplikacja działa też offline.",15,MUTED,false));
-        space(cloudCard,12);
-        Button syncButton=button(cloud.signedIn()?"Synchronizuj teraz":"Zaloguj się / utwórz konto",true);
-        add(cloudCard,syncButton);
-        syncButton.setOnClickListener(v->{if(cloud.signedIn())runCloudSync();else showCloudLogin();});
-        if(cloud.signedIn()) {
-            space(cloudCard,8);
-            Button saveCloud=button("Zapisz pełną kopię w chmurze",false);
-            add(cloudCard,saveCloud);
-            saveCloud.setOnClickListener(v->new AlertDialog.Builder(this)
-                .setTitle("Zapisać kopię w Supabase?")
-                .setMessage("Zastąpi poprzednią pełną kopię tego konta. Historia, plany, własne ćwiczenia i ustawienia zostaną zapisane jako jeden snapshot.")
-                .setNegativeButton("Anuluj",null)
-                .setPositiveButton("Zapisz",(d,w)->{
-                    Toast.makeText(this,"Zapisywanie kopii…",Toast.LENGTH_SHORT).show();
-                    cloud.uploadFullBackup((ok,msg)->new AlertDialog.Builder(this)
-                        .setTitle(ok?"Kopia zapisana":"Błąd kopii")
-                        .setMessage(msg).setPositiveButton("OK",null).show());
-                }).show());
-            space(cloudCard,6);
-            Button restoreCloud=button("Przywróć kopię z chmury",false);
-            restoreCloud.setTextColor(SKY);
-            add(cloudCard,restoreCloud);
-            restoreCloud.setOnClickListener(v->{
-                Toast.makeText(this,"Pobieranie kopii…",Toast.LENGTH_SHORT).show();
-                cloud.downloadFullBackup((ok,backup,msg)->{
-                    if(!ok) {
-                        new AlertDialog.Builder(this).setTitle("Nie można pobrać kopii")
-                            .setMessage(msg).setPositiveButton("OK",null).show();
-                        return;
-                    }
-                    try {
-                        String preview=WorkoutBackup.preview(backup);
-                        new AlertDialog.Builder(this).setTitle("Przywrócić kopię z chmury?")
-                            .setMessage(msg+"\n\n"+preview)
-                            .setNegativeButton("Anuluj",null)
-                            .setPositiveButton("Połącz dane",(dialog,which)->{
-                                Toast.makeText(this,"Przywracanie kopii…",Toast.LENGTH_SHORT).show();
-                                cloud.restoreFullBackup(backup,(restored,summary)->{
-                                    if(restored){page="history";render();}
-                                    new AlertDialog.Builder(this)
-                                        .setTitle(restored?"Kopia przywrócona":"Błąd przywracania")
-                                        .setMessage(restored?summary:"Nie zmieniono bazy (operacja jest transakcyjna). "+summary)
-                                        .setPositiveButton("OK",null).show();
-                                });
-                            }).show();
-                    } catch(Exception error) {
-                        new AlertDialog.Builder(this).setTitle("Nieprawidłowa kopia")
-                            .setMessage(error.getMessage()).setPositiveButton("OK",null).show();
-                    }
-                });
-            });
-        }
-        if(cloud.signedIn()) {
-            space(cloudCard,6);
-            Button logout=button("Wyloguj",false);
-            add(cloudCard,logout);
-            logout.setOnClickListener(v->new AlertDialog.Builder(this)
-                .setTitle("Wylogować?")
-                .setMessage("Treningi zapisane lokalnie pozostaną na telefonie.")
-                .setNegativeButton("Anuluj",null)
-                .setPositiveButton("Wyloguj",(d,w)->{cloud.signOut();render();}).show());
-        }
-
-        } else if(settingsSection.equals("backup")) {
+        if(settingsSection.equals("backup")) {
             headline(content,"Kopie zapasowe");
         LinearLayout backup=card(content);
         smallLabel(backup,"EKSPORT DANYCH");
@@ -1390,49 +1315,6 @@ public final class MainActivity extends Activity {
         add(target,entry);
     }
 
-    private void showCloudLogin() {
-        LinearLayout form=col();
-        form.setPadding(dp(18),dp(8),dp(18),0);
-        TextView intro=text("Logowanie służy wyłącznie do synchronizacji historii treningowej z Twoim kontem Supabase.",13,MUTED,false);
-        add(form,intro);space(form,12);
-        EditText email=new EditText(this);
-        email.setSingleLine(true);
-        email.setHint("Adres e-mail");
-        email.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-        add(form,email);
-        space(form,7);
-        EditText pass=new EditText(this);
-        pass.setSingleLine(true);
-        pass.setHint("Hasło");
-        pass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        add(form,pass);
-        new AlertDialog.Builder(this)
-            .setTitle("Chmura FORMA")
-            .setView(form)
-            .setNegativeButton("Anuluj",null)
-            .setNeutralButton("Utwórz konto",(dialog,which)->{
-                cloud.signIn(email.getText().toString(),pass.getText().toString(),true,(ok,msg)->{
-                    new AlertDialog.Builder(this).setTitle(ok?"Supabase":"Błąd logowania")
-                        .setMessage(msg).setPositiveButton("OK",null).show();
-                    if(ok)render();
-                });
-            })
-            .setPositiveButton("Zaloguj",(dialog,which)->{
-                cloud.signIn(email.getText().toString(),pass.getText().toString(),false,(ok,msg)->{
-                    new AlertDialog.Builder(this).setTitle(ok?"Synchronizacja":"Błąd logowania")
-                        .setMessage(msg).setPositiveButton("OK",null).show();
-                    if(ok)render();
-                });
-            })
-            .show();
-    }
-    private void runCloudSync() {
-        Toast.makeText(this,"Synchronizowanie treningów…",Toast.LENGTH_SHORT).show();
-        cloud.sync((ok,msg)->{
-            Toast.makeText(this,(ok?"✓ ":"Błąd: ")+msg,Toast.LENGTH_LONG).show();
-            if(ok && (page.equals("history")||page.equals("progress"))) render();
-        });
-    }
     private void startWorkout(int workout) {
         WorkoutDb.Session active=db.active();
         if(active!=null) {
@@ -2431,7 +2313,6 @@ public final class MainActivity extends Activity {
                 expandedExerciseId="";
                 page="plan";
                 render();
-                if(cloud.signedIn())runCloudSync();
             }).show();
     }
     private void finishWorkout() {
@@ -2451,8 +2332,7 @@ public final class MainActivity extends Activity {
                     expandedExerciseId="";
                     page="plan";
                     render();
-                    if(cloud.signedIn())runCloudSync();
-                }).show();
+                    }).show();
             return;
         }
         new AlertDialog.Builder(this)
@@ -2469,7 +2349,6 @@ public final class MainActivity extends Activity {
                 expandedExerciseId="";
                 page="summary";
                 render();
-                if(cloud.signedIn())runCloudSync();
             }).show();
     }
 
@@ -3062,15 +2941,13 @@ public final class MainActivity extends Activity {
         new AlertDialog.Builder(this)
             .setTitle("Usunąć trening?")
             .setMessage(db.sessionWorkoutLabel(session)+" • "+date(session.startedAt)+
-                "\n\nUsunięte zostaną wszystkie serie oraz ich wyniki w progresie. "+
-                "Jeżeli korzystasz z chmury, usunięcie zostanie przesłane także do Supabase.")
+                "\n\nUsunięte zostaną wszystkie serie oraz ich wyniki w progresie.")
             .setNegativeButton("Anuluj",null)
             .setPositiveButton("Usuń na stałe",(d,w)->{
                 db.deleteSession(session.id);
                 detailSession=-1;
                 page="history";
                 render();
-                if(cloud.signedIn())runCloudSync();
             }).show();
     }
 
@@ -3078,7 +2955,6 @@ public final class MainActivity extends Activity {
         detailSession=-1;
         page="history";
         renderFromBack();
-        if(cloud.signedIn())runCloudSync();
     }
 
     private void changeWorkoutDate(WorkoutDb.Session session) {
