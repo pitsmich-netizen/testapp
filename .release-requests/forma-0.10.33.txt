@@ -1,2 +1,3 @@
 FORMA 0.10.33 — instrukcje techniki są widoczne bezpośrednio przy każdej propozycji podmiany ćwiczenia. Bez zmian w planie, progresji ani historii treningów.
 Automatyczny test regresyjny dostosowany do nowego callbacku wyboru ćwiczenia.
+Skrypt regresyjny 0.10.33 poprawiony; ponowna walidacja publikacji.
