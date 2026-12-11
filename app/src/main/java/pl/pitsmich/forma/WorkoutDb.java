@@ -722,7 +722,7 @@ public final class WorkoutDb extends SQLiteOpenHelper {
     private long lastExerciseSession(int workout,String exercise) {
         try(Cursor c=getReadableDatabase().rawQuery(
             "SELECT s.id FROM sessions s JOIN exercise_sets e ON e.session_id=s.id "+
-            "WHERE e.exercise_id=? AND s.finished_at IS NOT NULL AND s.notes NOT LIKE '%[FORMA:TEST]%' "+
+            "WHERE e.exercise_id=? AND e.warmup=0 AND s.finished_at IS NOT NULL AND s.notes NOT LIKE '%[FORMA:TEST]%' "+
             "GROUP BY s.id ORDER BY s.started_at DESC,s.id DESC LIMIT 1",
             new String[]{exercise})) {
             return c.moveToFirst()?c.getLong(0):-1L;
