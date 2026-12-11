@@ -16,7 +16,7 @@ assert 'private ProgressBar restProgress' in main
 assert 'restProgress.setProgress' in main
 assert 'putInt("rest_total",seconds)' in main
 assert "getInt(\"rest_total\",90)" in main
-assert 'settingsEntry("♙","Konto i synchronizacja"' in main
+assert 'settingsEntry("♙","Konto i synchronizacja"' not in main
 assert 'settingsEntry("◷","Trening i timer"' in main
 assert 'settingsEntry("◐","Wygląd aplikacji"' in main
 assert 'settingsEntry("▣","Kopie zapasowe"' in main
@@ -32,5 +32,6 @@ assert "showPlannedCalendarDay" in main
 assert 'cell.setOnClickListener(v->openCalendarDay(day,workouts))' in main
 assert "lp.width=0;lp.height=dp(42);" in main
 assert "Rozpoczęcie uruchomi trening z aktualną datą" in main
-assert "exportBackup()" in main and "importBackup()" in main and "runCloudSync()" in main
-print("FORMA 0.8.4: timer, categorized settings, real version, calendar and migration contracts OK")
+assert "exportBackup()" in main and "importBackup()" in main
+assert "CloudSync" not in main and "runCloudSync()" not in main
+print("FORMA 0.8.4: timer, local settings, real version, calendar and migration contracts OK")
