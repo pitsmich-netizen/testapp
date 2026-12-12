@@ -7,7 +7,7 @@ worker = (root / "app/src/main/java/pl/pitsmich/forma/CloudSyncWorker.java").rea
 activity = (root / "app/src/main/java/pl/pitsmich/forma/MainActivity.java").read_text(encoding="utf-8")
 gradle = (root / "app/build.gradle").read_text(encoding="utf-8")
 initial = (root / "supabase/migrations/20261212170000_forma_cloud_backup_initial.sql").read_text(encoding="utf-8").lower()
-hardening = (root / "supabase/migrations/20261212171500_restrict_cloud_backup_writes.sql").read_text(encoding="utf-8").lower()
+hardening = (root / "supabase/migrations/20261212173000_enforce_compare_and_swap_with_invoker_trigger.sql").read_text(encoding="utf-8").lower()
 design = (root / "docs/CLOUD_SYNC_DESIGN.md").read_text(encoding="utf-8")
 
 checks = {
@@ -18,7 +18,7 @@ checks = {
     "revision compare-and-swap RPC": "/rest/v1/rpc/forma_sync_backup" in cloud and "expected_revision" in cloud and '"conflict"' in cloud,
     "background network constrained sync": "NetworkType.CONNECTED" in cloud and "PeriodicWorkRequest" in cloud and "Result.retry()" in worker,
     "explicit conflict choices": "Zachowaj kopię z telefonu" in activity and "Przywróć kopię z chmury" in activity,
-    "restore uses transactional existing importer": "WorkoutBackup.restore" in activity,
+    "restore applies remote deletion tombstones": "WorkoutBackup.restoreCloud" in activity and "applyRemoteDeletes" in (root / "app/src/main/java/pl/pitsmich/forma/WorkoutBackup.java").read_text(encoding="utf-8"),
     "WorkManager dependency": "androidx.work:work-runtime:2.10.1" in gradle,
     "RLS enabled": "enable row level security" in initial and "auth.uid()" in initial,
     "direct writes guarded": "security invoker" in hardening and "guard_forma_cloud_backup_writes" in hardening and "forma.cloud_backup_rpc" in hardening and "grant select, insert, update on public.forma_cloud_backups to authenticated" in hardening,
