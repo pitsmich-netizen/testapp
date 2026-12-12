@@ -12,7 +12,7 @@ design = (root / "docs/CLOUD_SYNC_DESIGN.md").read_text(encoding="utf-8")
 
 checks = {
     "dedicated project URL and publishable key only": "vihjatdnywbbhltycgde.supabase.co" in cloud and "sb_publishable_" in cloud and "service_role" not in cloud.lower() and "sb_secret_" not in cloud.lower(),
-    "no legacy anon JWT embedded": not re.search(r"eyJ[A-Za-z0-9_-]{20,}\\.[A-Za-z0-9_-]{20,}\\.", cloud),
+    "no legacy anon JWT embedded": not re.search(r"eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.", cloud),
     "encrypted Android Keystore session": "AndroidKeyStore" in cloud and "AES/GCM/NoPadding" in cloud,
     "email OTP flow": "/auth/v1/otp" in cloud and "/auth/v1/verify" in cloud,
     "revision compare-and-swap RPC": "/rest/v1/rpc/forma_sync_backup" in cloud and "expected_revision" in cloud and '"conflict"' in cloud,
@@ -21,8 +21,8 @@ checks = {
     "restore uses transactional existing importer": "WorkoutBackup.restore" in activity,
     "WorkManager dependency": "androidx.work:work-runtime:2.10.1" in gradle,
     "RLS enabled": "enable row level security" in initial and "auth.uid()" in initial,
-    "direct writes revoked": "security definer" in hardening and "revoke all on public.forma_cloud_backups from public, anon, authenticated" in hardening and "grant select on public.forma_cloud_backups to authenticated" in hardening,
-    "RPC-only authenticated writes": "grant execute on function public.forma_sync_backup" in hardening,
+    "direct writes guarded": "security invoker" in hardening and "guard_forma_cloud_backup_writes" in hardening and "forma.cloud_backup_rpc" in hardening and "grant select, insert, update on public.forma_cloud_backups to authenticated" in hardening,
+    "RPC-only authenticated writes": "grant execute on function public.forma_sync_backup" in hardening and "security invoker" in hardening,
     "production email setup gate documented": "smtp" in design.lower() and "{{ .Token }}" in design,
 }
 failed = [name for name, ok in checks.items() if not ok]
