@@ -33,5 +33,7 @@ assert 'cell.setOnClickListener(v->openCalendarDay(day,workouts))' in main
 assert "lp.width=0;lp.height=dp(42);" in main
 assert "Rozpoczęcie uruchomi trening z aktualną datą" in main
 assert "exportBackup()" in main and "importBackup()" in main
-assert "CloudSync" not in main and "runCloudSync()" not in main
-print("FORMA 0.8.4: timer, local settings, real version, calendar and migration contracts OK")
+assert "CloudSync" in main and "runCloudSync()" in main
+assert 'settingsEntry("☁","Synchronizacja w chmurze"' in main
+assert 'settingsSection.equals("cloud")' in main
+print("FORMA 0.8.4: timer, local settings, cloud backup, real version, calendar and migration contracts OK")
