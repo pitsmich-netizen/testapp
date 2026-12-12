@@ -348,6 +348,7 @@ public final class MainActivity extends Activity {
     @Override protected void onStop() {
         rememberActiveExercise();
         wasStopped=true;
+        CloudSync.enqueueNow(this);
         super.onStop();
     }
     @Override protected void onDestroy() {
@@ -2552,6 +2553,7 @@ public final class MainActivity extends Activity {
             .setNegativeButton("Wróć",null)
             .setPositiveButton("Zakończ",(d,w)->{
                 db.finish(id);
+                CloudSync.enqueueNow(this);
                 WorkoutStatusService.stop(this);
                 stopRest();
                 openSession=-1;
