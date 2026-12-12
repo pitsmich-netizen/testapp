@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       release_notes:
-        description: 'What changed in this version'
+        description: 'What changed in this version (leave empty to use the versioned release-notes file)'
         required: false
-        default: 'Ulepszenia dziennika treningowego.'
+        default: ''
   push:
     branches:
       - main
@@ -22,6 +22,7 @@ on:
       - '.release-requests/forma-0.10.32.txt'
       - '.release-requests/forma-0.10.33.txt'
       - '.release-requests/forma-0.10.34.txt'
+      - '.release-requests/forma-0.10.35.txt'
 
 permissions:
   contents: write
@@ -170,8 +171,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          VERSION_NAME=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" app/build.gradle | head -n 1)
-          VERSION_CODE=$(sed -n "s/.*versionCode \([0-9]*\).*/\1/p" app/build.gradle | head -n 1)
+          VERSION_NAME=$(sed -n "s/.*versionName '\\([^']*\\)'.*/\\1/p" app/build.gradle | head -n 1)
+          VERSION_CODE=$(sed -n "s/.*versionCode \\([0-9]*\\).*/\\1/p" app/build.gradle | head -n 1)
           if [[ -z "$VERSION_NAME" || -z "$VERSION_CODE" ]]; then
             echo "::error::Cannot read version from app/build.gradle"
             exit 1
@@ -192,18 +193,28 @@ jobs:
           set -euo pipefail
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk "dist/forma-v$VERSION_NAME.apk"
+          NOTES_FILE=".release-requests/forma-$VERSION_NAME.txt"
+          if [[ -z "${RELEASE_NOTES//[[:space:]]/}" && -f "$NOTES_FILE" ]]; then
+            RELEASE_NOTES="$(cat "$NOTES_FILE")"
+          fi
+          if [[ -z "${RELEASE_NOTES//[[:space:]]/}" ]]; then
+            echo "::error::Missing changelog. Add $NOTES_FILE or provide release_notes."
+            exit 1
+          fi
+          export RELEASE_NOTES
           python3 scripts/create_ota_manifest.py "dist/forma-v$VERSION_NAME.apk" "$VERSION_CODE" "$VERSION_NAME" \
             "https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION_NAME/forma-v$VERSION_NAME.apk"
-          if [[ -n "$RELEASE_NOTES" ]]; then
-            python3 - <<'PY'
+          python3 - <<'PY'
           import json, os
           from pathlib import Path
           p=Path("dist/latest.json")
           data=json.loads(p.read_text(encoding="utf-8"))
-          data["notes"]=os.environ["RELEASE_NOTES"]
+          notes=os.environ["RELEASE_NOTES"].strip()
+          if len(notes) > 4000:
+              raise SystemExit("Release notes are too long (maximum 4000 characters)")
+          data["notes"]=notes
           p.write_text(json.dumps(data,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
           PY
-          fi
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
