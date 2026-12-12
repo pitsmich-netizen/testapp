@@ -6,7 +6,7 @@ cloud = (root / "app/src/main/java/pl/pitsmich/forma/CloudSync.java").read_text(
 worker = (root / "app/src/main/java/pl/pitsmich/forma/CloudSyncWorker.java").read_text(encoding="utf-8")
 activity = (root / "app/src/main/java/pl/pitsmich/forma/MainActivity.java").read_text(encoding="utf-8")
 gradle = (root / "app/build.gradle").read_text(encoding="utf-8")
-initial = (root / "supabase/migrations/20261212170000_forma_cloud_backup_initial.sql").read_text(encoding="utf-8").lower()
+initial = (root / "supabase/migrations/20261212181828_forma_cloud_backup_initial.sql").read_text(encoding="utf-8").lower()
 hardening = (root / "supabase/migrations/20261212182542_enforce_compare_and_swap_with_invoker_trigger.sql").read_text(encoding="utf-8").lower()
 design = (root / "docs/CLOUD_SYNC_DESIGN.md").read_text(encoding="utf-8")
 
