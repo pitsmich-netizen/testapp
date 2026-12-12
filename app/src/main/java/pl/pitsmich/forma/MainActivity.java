@@ -1192,7 +1192,7 @@ public final class MainActivity extends Activity {
         Toast.makeText(this,"Przygotowuję bezpieczne połączenie…",Toast.LENGTH_SHORT).show();
         new Thread(()->{
             try{
-                String code=CloudSync.createPairingCode(this);
+                String code=CloudSync.createPairingCode(this,db,getSharedPreferences("forma_settings",0));
                 runOnUiThread(()->new AlertDialog.Builder(this)
                     .setTitle("Kod parowania FORMA")
                     .setMessage(code+"\n\nWpisz ten kod na drugim urządzeniu. Kod działa przez 10 minut i może zostać użyty tylko raz.")
