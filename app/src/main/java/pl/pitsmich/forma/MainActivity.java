@@ -241,6 +241,7 @@ public final class MainActivity extends Activity {
         getWindow().setNavigationBarColor(BG);
         db=new WorkoutDb(this);
         updater=new Updater(this);
+        if(CloudSync.isConnected(this)) CloudSync.enqueuePeriodic(this);
         RestTimer.reschedule(this);
         restUntil=RestTimer.endTime(this);
         if(state!=null) {
@@ -1129,6 +1130,188 @@ public final class MainActivity extends Activity {
         dialog.show();
     }
 
+
+    private void showCloudSyncSettings() {
+        headline(content,"Synchronizacja w chmurze");
+        LinearLayout cloud=card(content);
+        if(!CloudSync.isConnected(this)) {
+            smallLabel(cloud,"KOPIA W SUPABASE");
+            space(cloud,7);
+            add(cloud,text("Twoje treningi na każdym telefonie",17,TEXT,true));
+            space(cloud,5);
+            add(cloud,text("SQLite na telefonie pozostaje główną bazą. Synchronizacja działa w tle, a zapis treningu nie wymaga internetu. Zaloguj się adresem e-mail — bez hasła.",13,MUTED,false));
+            space(cloud,12);
+            Button connect=button("Połącz konto e-mail",true);
+            add(cloud,connect);
+            connect.setOnClickListener(v->showCloudEmailDialog());
+            space(cloud,8);
+            add(cloud,text("Przed pierwszym wysłaniem aplikacja zapisze dodatkową kopię bezpieczeństwa lokalnie. Dane nie są wysyłane przed połączeniem konta.",12,MUTED,false));
+        } else {
+            smallLabel(cloud,"KONTO");
+            space(cloud,7);
+            add(cloud,text(CloudSync.connectedEmail(this),17,TEXT,true));
+            space(cloud,5);
+            add(cloud,text("Status: "+CloudSync.status(this),13,CloudSync.status(this).equals("Zsynchronizowano")?GREEN:AMBER,false));
+            add(cloud,text("Ostatnia synchronizacja: "+CloudSync.lastSync(this),12,MUTED,false));
+            space(cloud,12);
+            Button sync=button("Synchronizuj teraz",true);
+            add(cloud,sync);
+            sync.setOnClickListener(v->runCloudSync());
+            space(cloud,7);
+            Button restore=button("Sprawdź / przywróć kopię z chmury",false);
+            add(cloud,restore);
+            restore.setOnClickListener(v->restoreCloudBackup());
+            space(cloud,7);
+            Button disconnect=button("Odłącz konto",false);
+            disconnect.setTextColor(AMBER);
+            add(cloud,disconnect);
+            disconnect.setOnClickListener(v->new AlertDialog.Builder(this)
+                .setTitle("Odłączyć FORMA od chmury?")
+                .setMessage("Zatrzymamy synchronizację i usuniemy token logowania z tego telefonu. Kopia w chmurze pozostanie na koncie.")
+                .setNegativeButton("Anuluj",null)
+                .setPositiveButton("Odłącz",(d,w)->{
+                    CloudSync.disconnect(this);
+                    render();
+                }).show());
+        }
+        space(content,8);
+        add(content,text("Konflikty danych",13,TEAL,true));
+        add(content,text("Jeśli dwa urządzenia zmienią dane niezależnie, FORMA zatrzyma synchronizację i poprosi o wybór. Nie ma cichego nadpisywania kopii.",12,MUTED,false));
+    }
+
+    private void showCloudEmailDialog() {
+        EditText email=field("","Adres e-mail",false);
+        email.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        new AlertDialog.Builder(this).setTitle("Połącz konto FORMA")
+            .setMessage("Wyślemy jednorazowy kod logowania na Twój adres e-mail.")
+            .setView(email).setNegativeButton("Anuluj",null)
+            .setPositiveButton("Wyślij kod",null).create().show();
+        // Install the positive action after showing so validation errors do not close the dialog.
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Połącz konto FORMA")
+            .setMessage("Wyślemy jednorazowy kod logowania na Twój adres e-mail.")
+            .setView(email).setNegativeButton("Anuluj",null).setPositiveButton("Wyślij kod",null).create();
+        dialog.setOnShowListener(x->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            String address=email.getText().toString().trim();
+            if(!android.util.Patterns.EMAIL_ADDRESS.matcher(address).matches()){
+                email.setError("Wpisz poprawny adres e-mail");return;
+            }
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+            new Thread(()->{
+                try{
+                    CloudSync.requestEmailCode(address);
+                    runOnUiThread(()->{
+                        dialog.dismiss();
+                        showCloudCodeDialog(address);
+                    });
+                }catch(Exception error){
+                    runOnUiThread(()->{
+                        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                        Toast.makeText(this,"Nie udało się wysłać kodu: "+error.getMessage(),Toast.LENGTH_LONG).show();
+                    });
+                }
+            }).start();
+        }));
+        dialog.show();
+    }
+
+    private void showCloudCodeDialog(String email) {
+        EditText code=field("","Kod z wiadomości e-mail",false);
+        code.setInputType(InputType.TYPE_CLASS_NUMBER);
+        code.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(6)});
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Kod logowania")
+            .setMessage("Wpisz 6-cyfrowy kod wysłany na "+email+".")
+            .setView(code).setNegativeButton("Anuluj",null).setPositiveButton("Zaloguj",null).create();
+        dialog.setOnShowListener(x->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            String value=code.getText().toString().trim();
+            if(!value.matches("[0-9]{6}")){code.setError("Kod musi mieć 6 cyfr");return;}
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+            new Thread(()->{
+                try{
+                    CloudSync.verifyEmailCode(this,email,value);
+                    runOnUiThread(()->{
+                        dialog.dismiss();render();
+                        Toast.makeText(this,"Konto połączone. Rozpoczynam pierwszą synchronizację.",Toast.LENGTH_LONG).show();
+                    });
+                }catch(Exception error){
+                    runOnUiThread(()->{
+                        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
+                        Toast.makeText(this,"Logowanie nieudane: "+error.getMessage(),Toast.LENGTH_LONG).show();
+                    });
+                }
+            }).start();
+        }));
+        dialog.show();
+    }
+
+    private void runCloudSync() {
+        Toast.makeText(this,"Synchronizuję kopię FORMA…",Toast.LENGTH_SHORT).show();
+        new Thread(()->{
+            try{
+                CloudSync.Result result=CloudSync.sync(this,db,getSharedPreferences("forma_settings",0));
+                runOnUiThread(()->{
+                    render();
+                    if("conflict".equals(result.status)||"remote_newer".equals(result.status)){
+                        new AlertDialog.Builder(this).setTitle("Wymagana decyzja")
+                            .setMessage(result.message+"\n\nNie nadpisano żadnych danych.")
+                            .setNegativeButton("Anuluj",null)
+                            .setNeutralButton("Przywróć kopię z chmury",(d,w)->restoreCloudBackup())
+                            .setPositiveButton("Zachowaj kopię z telefonu",(d,w)->keepPhoneCloudCopy()).show();
+                    } else Toast.makeText(this,result.message,Toast.LENGTH_LONG).show();
+                });
+            }catch(Exception error){
+                runOnUiThread(()->Toast.makeText(this,"Synchronizacja nieudana: "+error.getMessage(),Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
+    private void keepPhoneCloudCopy() {
+        new AlertDialog.Builder(this).setTitle("Zastąpić kopię w chmurze?")
+            .setMessage("To świadoma decyzja: aktualna kopia z telefonu stanie się nową wersją kopii chmurowej. Poprzednia wersja nie będzie już dostępna w FORMA.")
+            .setNegativeButton("Anuluj",null).setPositiveButton("Zachowaj kopię telefonu",(d,w)->new Thread(()->{
+                try{
+                    CloudSync.Result result=CloudSync.keepPhoneCopy(this,db,getSharedPreferences("forma_settings",0));
+                    runOnUiThread(()->{
+                        render();
+                        Toast.makeText(this,result.message,Toast.LENGTH_LONG).show();
+                    });
+                }catch(Exception error){
+                    runOnUiThread(()->Toast.makeText(this,"Nie udało się zapisać kopii: "+error.getMessage(),Toast.LENGTH_LONG).show());
+                }
+            }).start()).show();
+    }
+
+    private void restoreCloudBackup() {
+        new Thread(()->{
+            try{
+                org.json.JSONObject remote=CloudSync.downloadRemote(this);
+                if(remote==null||remote.optJSONObject("payload")==null)
+                    throw new Exception("Na koncie nie ma jeszcze kopii treningów.");
+                org.json.JSONObject payload=remote.getJSONObject("payload");
+                String preview=WorkoutBackup.preview(payload);
+                runOnUiThread(()->new AlertDialog.Builder(this).setTitle("Przywrócić kopię z chmury?")
+                    .setMessage(preview+"\n\nPrzywracanie połączy brakujące treningi z danymi na tym telefonie. Nie usuwa istniejącej historii.")
+                    .setNegativeButton("Anuluj",null)
+                    .setPositiveButton("Przywróć",(d,w)->new Thread(()->{
+                        try{
+                            String summary=WorkoutBackup.restore(db,getSharedPreferences("forma_settings",0),payload);
+                            CloudSync.acknowledgeRestored(this,remote);
+                            runOnUiThread(()->{
+                                render();
+                                new AlertDialog.Builder(this).setTitle("Przywracanie ukończone")
+                                    .setMessage(summary).setPositiveButton("OK",null).show();
+                            });
+                        }catch(Exception error){
+                            runOnUiThread(()->new AlertDialog.Builder(this).setTitle("Błąd przywracania")
+                                .setMessage("Nie zmieniono bazy: "+error.getMessage())
+                                .setPositiveButton("OK",null).show());
+                        }
+                    }).start()).show());
+            }catch(Exception error){
+                runOnUiThread(()->Toast.makeText(this,"Nie udało się pobrać kopii: "+error.getMessage(),Toast.LENGTH_LONG).show());
+            }
+        }).start();
+    }
+
     private void showSettings() {
         space(content,6);
         if(settingsSection.isEmpty()) {
@@ -1138,6 +1321,7 @@ public final class MainActivity extends Activity {
             settingsEntry("◷","Trening i timer","Przerwy, dźwięki i automatyczne przejście","timer");
             settingsEntry("◐","Wygląd aplikacji","Preferencje wyświetlania","appearance");
             settingsEntry("▣","Kopie zapasowe","Eksport CSV, JSON i przywracanie","backup");
+            settingsEntry("☁","Synchronizacja w chmurze","Kopia treningów na koncie e-mail","cloud");
              return;
         }
         TextView back=actionLabel("‹  Wszystkie ustawienia",TEAL);
@@ -1169,6 +1353,8 @@ public final class MainActivity extends Activity {
         space(backup,5);
         add(backup,text("Kopia JSON zawiera historię, notatki, RIR i plany. Nie zawiera haseł ani tokenów logowania.",12,MUTED,false));
 
+        } else if(settingsSection.equals("cloud")) {
+            showCloudSyncSettings();
         } else if(settingsSection.equals("timer")) {
             headline(content,"Trening i timer");
         LinearLayout timerSettings=card(content);
@@ -2119,6 +2305,7 @@ public final class MainActivity extends Activity {
                 WorkoutDb.Entry existing=db.get(openSession,ex.id,index);
                 db.save(openSession,ex.id,index,w,repsValue,rirDraft[0],
                     existing==null?"":existing.note,existing!=null&&existing.warmup);
+                CloudSync.enqueueNow(this);
                 save.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM);
                 WorkoutDb.Entry saved=db.get(openSession,ex.id,index);
                 boolean pr=db.isPersonalRecord(openSession,ex.id,saved);
