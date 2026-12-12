@@ -9,7 +9,7 @@ gradle = (root / "app/build.gradle").read_text(encoding="utf-8")
 initial = (root / "supabase/migrations/20261212181828_forma_cloud_backup_initial.sql").read_text(encoding="utf-8").lower()
 hardening = (root / "supabase/migrations/20261212182542_enforce_compare_and_swap_with_invoker_trigger.sql").read_text(encoding="utf-8").lower()
 pairing = (root / "supabase/migrations/20261213090000_forma_anonymous_device_pairing.sql").read_text(encoding="utf-8").lower()
-group_rls = (root / "supabase/migrations/20261212193742_secure_forma_cloud_groups_rls.sql").read_text(encoding="utf-8").lower() if (root / "supabase/migrations/20261213093000_secure_forma_cloud_groups_rls.sql").exists() else ""
+group_rls = (root / "supabase/migrations/20261212193742_secure_forma_cloud_groups_rls.sql").read_text(encoding="utf-8").lower()
 member_acl = (root / "supabase/migrations/20261212194039_restrict_forma_cloud_members_to_read_only.sql").read_text(encoding="utf-8").lower()
 design = (root / "docs/CLOUD_SYNC_DESIGN.md").read_text(encoding="utf-8")
 
