@@ -1285,8 +1285,13 @@ public final class MainActivity extends Activity {
                     throw new Exception("Na koncie nie ma jeszcze kopii treningów.");
                 org.json.JSONObject payload=remote.getJSONObject("payload");
                 String preview=WorkoutBackup.preview(payload);
+                org.json.JSONArray remoteDeletes=payload.optJSONArray("pending_remote_deletes");
+                int deleteCount=remoteDeletes==null?0:remoteDeletes.length();
+                String deleteNote=deleteCount==0
+                    ?"Lokalne treningi zostaną zachowane."
+                    :"Kopia zawiera "+deleteCount+" usunięć. Zostaną zastosowane także na tym telefonie; pozostałe lokalne treningi zostaną zachowane.";
                 runOnUiThread(()->new AlertDialog.Builder(this).setTitle("Przywrócić kopię z chmury?")
-                    .setMessage(preview+"\n\nPrzywracanie połączy brakujące treningi z danymi na tym telefonie. Nie usuwa istniejącej historii.")
+                    .setMessage(preview+"\n\nPrzywracanie połączy brakujące treningi. "+deleteNote)
                     .setNegativeButton("Anuluj",null)
                     .setPositiveButton("Przywróć",(d,w)->new Thread(()->{
                         try{
