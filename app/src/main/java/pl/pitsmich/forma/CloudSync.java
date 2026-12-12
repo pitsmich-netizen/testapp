@@ -80,18 +80,27 @@ public final class CloudSync {
         session.put("access_token",response.getString("access_token"));
         session.put("refresh_token",response.getString("refresh_token"));
         session.put("expires_at",System.currentTimeMillis()/1000L+response.optLong("expires_in",3600));
-        session.put("email",response.getJSONObject("user").optString("email",email.trim()));
+        JSONObject user=response.getJSONObject("user");
+        String accountId=user.optString("id","");
+        if(accountId.isEmpty())throw new Exception("Supabase nie zwrócił identyfikatora konta.");
+        session.put("email",user.optString("email",email.trim()));
+        session.put("user_id",accountId);
+        SharedPreferences state=prefs(context);
+        String previousAccount=state.getString("account_id","");
+        SharedPreferences.Editor stateEdit=state.edit().putString("status","Połączono — sprawdzam kopię w chmurze");
+        if(!previousAccount.equals(accountId)){
+            stateEdit.putString("account_id",accountId).putLong("revision",0)
+                .putString("checksum","").putBoolean("first_upload_done",false).remove("last_sync");
+        }
+        stateEdit.apply();
         saveSession(context,session);
-        prefs(context).edit().putLong("revision",0).putString("checksum","")
-            .putString("status","Połączono — oczekuje na pierwszą synchronizację").apply();
         enqueuePeriodic(context);
         enqueueNow(context);
     }
 
     public static void disconnect(Context context){
         JSONObject oldSession=loadSession(context);
-        prefs(context).edit().remove(SESSION_KEY).remove("revision").remove("checksum")
-            .remove("last_sync").putBoolean("first_upload_done",false)
+        prefs(context).edit().remove(SESSION_KEY)
             .putString("status","Niepołączono").apply();
         androidx.work.WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME);
         androidx.work.WorkManager.getInstance(context).cancelUniqueWork("forma-cloud-sync-now");
@@ -248,10 +257,13 @@ public final class CloudSync {
         if(refreshed.optString("refresh_token").isEmpty())
             refreshed.put("refresh_token",session.getString("refresh_token"));
         if(refreshed.optJSONObject("user")==null){
-            JSONObject user=new JSONObject();user.put("email",session.optString("email",""));
+            JSONObject user=new JSONObject();
+            user.put("email",session.optString("email",""));
+            user.put("id",session.optString("user_id",""));
             refreshed.put("user",user);
         }
         refreshed.put("email",session.optString("email",""));
+        refreshed.put("user_id",session.optString("user_id",""));
         saveSession(context,refreshed);
         return refreshed;
     }
