@@ -1,0 +1,8 @@
+FORMA 0.11.1
+- Removed email sign-in. Cloud backup now uses anonymous accounts; no email, password or personal information is required.
+- Added one-time 8-digit device pairing codes, valid for 10 minutes.
+- The first device uploads its complete local backup before a pairing code is issued.
+- Paired devices share one protected cloud backup with revision-based conflict detection.
+- Local SQLite remains the source of truth; offline workout logging is unchanged.
+- Existing JSON export/import and training plans are unchanged.
+- One-time setup: enable Anonymous Sign-Ins in the FORMA Supabase project.

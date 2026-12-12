@@ -1140,21 +1140,29 @@ public final class MainActivity extends Activity {
             space(cloud,7);
             add(cloud,text("Twoje treningi na każdym telefonie",17,TEXT,true));
             space(cloud,5);
-            add(cloud,text("SQLite na telefonie pozostaje główną bazą. Synchronizacja działa w tle, a zapis treningu nie wymaga internetu. Zaloguj się adresem e-mail — bez hasła.",13,MUTED,false));
+            add(cloud,text("Połącz urządzenia jednorazowym kodem. Nie potrzebujesz e-maila, hasła ani osobnego konta. SQLite pozostaje główną bazą, a trening zapisuje się także bez internetu.",13,MUTED,false));
             space(cloud,12);
-            Button connect=button("Połącz konto e-mail",true);
-            add(cloud,connect);
-            connect.setOnClickListener(v->showCloudEmailDialog());
-            space(cloud,8);
-            add(cloud,text("Przed pierwszym wysłaniem aplikacja zapisze dodatkową kopię bezpieczeństwa lokalnie. Dane nie są wysyłane przed połączeniem konta.",12,MUTED,false));
-        } else {
-            smallLabel(cloud,"KONTO");
+            Button create=button("Utwórz konto i kod parowania",true);
+            add(cloud,create);
+            create.setOnClickListener(v->createCloudPairingCode());
             space(cloud,7);
-            add(cloud,text(CloudSync.connectedEmail(this),17,TEXT,true));
+            Button join=button("Dołącz za pomocą kodu",false);
+            add(cloud,join);
+            join.setOnClickListener(v->showJoinPairingDialog());
+            space(cloud,8);
+            add(cloud,text("Kod jest jednorazowy i ważny 10 minut. Zachowaj go w bezpiecznym miejscu — pozwala dołączyć kolejne urządzenie do Twoich treningów.",12,MUTED,false));
+        } else {
+            smallLabel(cloud,"URZĄDZENIE SPAROWANE");
+            space(cloud,7);
+            add(cloud,text("Konto FORMA — bez e-maila",17,TEXT,true));
             space(cloud,5);
             add(cloud,text("Status: "+CloudSync.status(this),13,CloudSync.status(this).equals("Zsynchronizowano")?GREEN:AMBER,false));
             add(cloud,text("Ostatnia synchronizacja: "+CloudSync.lastSync(this),12,MUTED,false));
             space(cloud,12);
+            Button pair=button("Sparuj kolejne urządzenie",false);
+            add(cloud,pair);
+            pair.setOnClickListener(v->createCloudPairingCode());
+            space(cloud,7);
             Button sync=button("Synchronizuj teraz",true);
             add(cloud,sync);
             sync.setOnClickListener(v->runCloudSync());
@@ -1163,12 +1171,12 @@ public final class MainActivity extends Activity {
             add(cloud,restore);
             restore.setOnClickListener(v->restoreCloudBackup());
             space(cloud,7);
-            Button disconnect=button("Odłącz konto",false);
+            Button disconnect=button("Odłącz to urządzenie",false);
             disconnect.setTextColor(AMBER);
             add(cloud,disconnect);
             disconnect.setOnClickListener(v->new AlertDialog.Builder(this)
-                .setTitle("Odłączyć FORMA od chmury?")
-                .setMessage("Zatrzymamy synchronizację i usuniemy token logowania z tego telefonu. Kopia w chmurze pozostanie na koncie.")
+                .setTitle("Odłączyć urządzenie?")
+                .setMessage("Zatrzymamy synchronizację i usuniemy lokalną sesję. Kopia w chmurze oraz pozostałe sparowane urządzenia pozostaną bez zmian.")
                 .setNegativeButton("Anuluj",null)
                 .setPositiveButton("Odłącz",(d,w)->{
                     CloudSync.disconnect(this);
@@ -1180,59 +1188,48 @@ public final class MainActivity extends Activity {
         add(content,text("Jeśli dwa urządzenia zmienią dane niezależnie, FORMA zatrzyma synchronizację i poprosi o wybór. Nie ma cichego nadpisywania kopii.",12,MUTED,false));
     }
 
-    private void showCloudEmailDialog() {
-        EditText email=field("","Adres e-mail",false);
-        email.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-        // Install the positive action after showing so validation errors do not close the dialog.
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Połącz konto FORMA")
-            .setMessage("Wyślemy jednorazowy kod logowania na Twój adres e-mail.")
-            .setView(email).setNegativeButton("Anuluj",null).setPositiveButton("Wyślij kod",null).create();
-        dialog.setOnShowListener(x->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
-            String address=email.getText().toString().trim();
-            if(!android.util.Patterns.EMAIL_ADDRESS.matcher(address).matches()){
-                email.setError("Wpisz poprawny adres e-mail");return;
+    private void createCloudPairingCode() {
+        Toast.makeText(this,"Przygotowuję bezpieczne połączenie…",Toast.LENGTH_SHORT).show();
+        new Thread(()->{
+            try{
+                String code=CloudSync.createPairingCode(this,db,getSharedPreferences("forma_settings",0));
+                runOnUiThread(()->new AlertDialog.Builder(this)
+                    .setTitle("Kod parowania FORMA")
+                    .setMessage(code+"\n\nWpisz ten kod na drugim urządzeniu. Kod działa przez 10 minut i może zostać użyty tylko raz.")
+                    .setNegativeButton("Zamknij",null)
+                    .setPositiveButton("Kopiuj kod",(d,w)->{
+                        android.content.ClipboardManager clipboard=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Kod parowania FORMA",code));
+                        Toast.makeText(this,"Kod skopiowany",Toast.LENGTH_SHORT).show();
+                    }).show());
+            }catch(Exception error){
+                runOnUiThread(()->Toast.makeText(this,"Nie udało się utworzyć kodu: "+error.getMessage(),Toast.LENGTH_LONG).show());
             }
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
-            new Thread(()->{
-                try{
-                    CloudSync.requestEmailCode(address);
-                    runOnUiThread(()->{
-                        dialog.dismiss();
-                        showCloudCodeDialog(address);
-                    });
-                }catch(Exception error){
-                    runOnUiThread(()->{
-                        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
-                        Toast.makeText(this,"Nie udało się wysłać kodu: "+error.getMessage(),Toast.LENGTH_LONG).show();
-                    });
-                }
-            }).start();
-        }));
-        dialog.show();
+        }).start();
     }
 
-    private void showCloudCodeDialog(String email) {
-        EditText code=field("","Kod z wiadomości e-mail",false);
+    private void showJoinPairingDialog() {
+        EditText code=field("","8-cyfrowy kod parowania",false);
         code.setInputType(InputType.TYPE_CLASS_NUMBER);
-        code.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(6)});
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Kod logowania")
-            .setMessage("Wpisz 6-cyfrowy kod wysłany na "+email+".")
-            .setView(code).setNegativeButton("Anuluj",null).setPositiveButton("Zaloguj",null).create();
+        code.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(8)});
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Dołącz urządzenie")
+            .setMessage("Wpisz jednorazowy kod wyświetlony na Twoim drugim telefonie.")
+            .setView(code).setNegativeButton("Anuluj",null).setPositiveButton("Dołącz",null).create();
         dialog.setOnShowListener(x->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             String value=code.getText().toString().trim();
-            if(!value.matches("[0-9]{6}")){code.setError("Kod musi mieć 6 cyfr");return;}
+            if(!value.matches("[0-9]{8}")){code.setError("Kod musi mieć 8 cyfr");return;}
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
             new Thread(()->{
                 try{
-                    CloudSync.verifyEmailCode(this,email,value);
+                    CloudSync.joinPairingCode(this,value);
                     runOnUiThread(()->{
                         dialog.dismiss();render();
-                        Toast.makeText(this,"Konto połączone. Rozpoczynam pierwszą synchronizację.",Toast.LENGTH_LONG).show();
+                        Toast.makeText(this,"Urządzenie sparowane. Sprawdzam kopię w chmurze.",Toast.LENGTH_LONG).show();
                     });
                 }catch(Exception error){
                     runOnUiThread(()->{
                         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(true);
-                        Toast.makeText(this,"Logowanie nieudane: "+error.getMessage(),Toast.LENGTH_LONG).show();
+                        Toast.makeText(this,"Nie udało się dołączyć: "+error.getMessage(),Toast.LENGTH_LONG).show();
                     });
                 }
             }).start();
