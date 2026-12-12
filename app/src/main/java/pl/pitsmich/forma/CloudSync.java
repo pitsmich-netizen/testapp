@@ -89,10 +89,19 @@ public final class CloudSync {
     }
 
     public static void disconnect(Context context){
+        JSONObject oldSession=loadSession(context);
         prefs(context).edit().remove(SESSION_KEY).remove("revision").remove("checksum")
-            .remove("last_sync").putBoolean("first_upload_done",false).putString("status","Niepołączono").apply();
+            .remove("last_sync").putBoolean("first_upload_done",false)
+            .putString("status","Niepołączono").apply();
         androidx.work.WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME);
         androidx.work.WorkManager.getInstance(context).cancelUniqueWork("forma-cloud-sync-now");
+        if(oldSession!=null){
+            new Thread(()->{
+                try{
+                    request("POST","/auth/v1/logout",new JSONObject(),oldSession.getString("access_token"));
+                }catch(Exception ignored){ /* Local credentials are already removed; remote expiry remains bounded. */ }
+            }).start();
+        }
     }
 
     public static void enqueuePeriodic(Context context){
