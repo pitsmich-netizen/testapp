@@ -124,7 +124,7 @@ public final class CloudSync {
 
     public static Result sync(Context context,WorkoutDb db,SharedPreferences settings) throws Exception {
         JSONObject local=WorkoutBackup.exportData(db,settings);
-        String localChecksum=sha256(local.toString());
+        String localChecksum=checksum(local);
         JSONObject remote=downloadRemote(context);
         SharedPreferences state=prefs(context);
         long acknowledged=state.getLong("revision",0);
@@ -160,7 +160,7 @@ public final class CloudSync {
         JSONObject remote=downloadRemote(context);
         long revision=remote==null?0:remote.optLong("revision",0);
         JSONObject local=WorkoutBackup.exportData(db,settings);
-        return upload(context,local,sha256(local.toString()),revision);
+        return upload(context,local,checksum(local),revision);
     }
 
     public static JSONObject downloadRemote(Context context) throws Exception {
@@ -279,6 +279,12 @@ public final class CloudSync {
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
             .setRandomizedEncryptionRequired(true).build());
         return generator.generateKey();
+    }
+
+    private static String checksum(JSONObject payload) throws Exception {
+        JSONObject stable=new JSONObject(payload.toString());
+        stable.remove("exported_at"); // Export timestamps must not create fake revisions.
+        return sha256(stable.toString());
     }
 
     private static String sha256(String value) throws Exception {
