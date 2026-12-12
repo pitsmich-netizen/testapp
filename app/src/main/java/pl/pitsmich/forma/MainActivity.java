@@ -1290,7 +1290,7 @@ public final class MainActivity extends Activity {
                     .setNegativeButton("Anuluj",null)
                     .setPositiveButton("Przywróć",(d,w)->new Thread(()->{
                         try{
-                            String summary=WorkoutBackup.restore(db,getSharedPreferences("forma_settings",0),payload);
+                            String summary=WorkoutBackup.restoreCloud(db,getSharedPreferences("forma_settings",0),payload);
                             CloudSync.acknowledgeRestored(this,remote);
                             runOnUiThread(()->{
                                 render();
