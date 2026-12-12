@@ -24,6 +24,7 @@ on:
       - '.release-requests/forma-0.10.34.txt'
       - '.release-requests/forma-0.10.35.txt'
       - '.release-requests/forma-0.11.0.txt'
+      - '.release-requests/forma-0.11.1.txt'
 
 permissions:
   contents: write
