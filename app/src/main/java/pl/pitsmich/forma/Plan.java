@@ -42,7 +42,7 @@ public final class Plan {
         if (workout == LEGS) return "Plecy • górna klatka • nogi • barki • ramiona";
         return "Klatka • najszersze • nogi • barki • triceps";
     }
-    /** FBW 1.0 — exactly 19 working sets for each weekday. */
+    /** FBW 1.0 — 20 programmed exercise-set entries per workout (before per-side execution). */
     public static List<Exercise> exercises(int workout) {
         if(workout==UPPER_A) return Arrays.asList(
             f("db_flat","Wyciskanie hantli płasko","Łopatki stabilnie; kontroluj opuszczanie, bez odbijania.",3,8,12,120,false,2,2),
