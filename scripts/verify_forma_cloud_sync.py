@@ -14,7 +14,9 @@ checks = {
     "dedicated project URL and publishable key only": "vihjatdnywbbhltycgde.supabase.co" in cloud and "sb_publishable_" in cloud and "service_role" not in cloud.lower() and "sb_secret_" not in cloud.lower(),
     "no legacy anon JWT embedded": not re.search(r"eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.", cloud),
     "encrypted Android Keystore session": "AndroidKeyStore" in cloud and "AES/GCM/NoPadding" in cloud,
-    "email OTP flow": "/auth/v1/otp" in cloud and "/auth/v1/verify" in cloud,
+    "anonymous auth flow": "/auth/v1/signup" in cloud and "is_anonymous" in cloud and "/auth/v1/otp" not in cloud,
+    "one-time pairing flow": "/functions/v1/forma-pairing" in cloud and "createPairingCode" in cloud and "joinPairingCode" in cloud,
+    "pairing code only after first backup": "Result initial=sync(context,db,settings)" in cloud,
     "revision compare-and-swap RPC": "/rest/v1/rpc/forma_sync_backup" in cloud and "expected_revision" in cloud and '"conflict"' in cloud,
     "stable checksum ignores export timestamp": "stable.remove(\"exported_at\")" in cloud,
     "cloud tombstones are applied": "WorkoutBackup.restoreCloud" in activity and "applyRemoteDeletes" in (root / "app/src/main/java/pl/pitsmich/forma/WorkoutBackup.java").read_text(encoding="utf-8"),
@@ -26,7 +28,7 @@ checks = {
     "RLS enabled": "enable row level security" in initial and "auth.uid()" in initial,
     "direct writes guarded": "security invoker" in hardening and "guard_forma_cloud_backup_writes" in hardening and "forma.cloud_backup_rpc" in hardening and "grant select, insert, update on public.forma_cloud_backups to authenticated" in hardening,
     "RPC-only authenticated writes": "grant execute on function public.forma_sync_backup" in hardening and "security invoker" in hardening,
-    "production email setup gate documented": "smtp" in design.lower() and "{{ .Token }}" in design,
+    "anonymous pairing setup documented": "anonymous sign-ins" in design.lower() and "10 minutes" in design.lower(),
 }
 failed = [name for name, ok in checks.items() if not ok]
 for name, ok in checks.items():
