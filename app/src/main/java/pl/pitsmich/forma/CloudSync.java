@@ -82,6 +82,8 @@ public final class CloudSync {
 
     public static String createPairingCode(Context context,WorkoutDb db,SharedPreferences settings) throws Exception {
         JSONObject session=ensureAnonymousSession(context);
+        JSONObject initialize=new JSONObject();initialize.put("action","initialize");
+        request("POST","/functions/v1/forma-pairing",initialize,session.getString("access_token"));
         // Do not expose a pairing code until the owner's complete initial backup is safely stored.
         Result initial=sync(context,db,settings);
         if(!"synced".equals(initial.status))
