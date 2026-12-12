@@ -8,6 +8,9 @@ activity = (root / "app/src/main/java/pl/pitsmich/forma/MainActivity.java").read
 gradle = (root / "app/build.gradle").read_text(encoding="utf-8")
 initial = (root / "supabase/migrations/20261212181828_forma_cloud_backup_initial.sql").read_text(encoding="utf-8").lower()
 hardening = (root / "supabase/migrations/20261212182542_enforce_compare_and_swap_with_invoker_trigger.sql").read_text(encoding="utf-8").lower()
+pairing = (root / "supabase/migrations/20261213090000_forma_anonymous_device_pairing.sql").read_text(encoding="utf-8").lower()
+group_rls = (root / "supabase/migrations/20261213093000_secure_forma_cloud_groups_rls.sql").read_text(encoding="utf-8").lower() if (root / "supabase/migrations/20261213093000_secure_forma_cloud_groups_rls.sql").exists() else ""
+member_acl = (root / "supabase/migrations/20261213094500_restrict_forma_cloud_members.sql").read_text(encoding="utf-8").lower()
 design = (root / "docs/CLOUD_SYNC_DESIGN.md").read_text(encoding="utf-8")
 
 checks = {
@@ -29,6 +32,9 @@ checks = {
     "direct writes guarded": "security invoker" in hardening and "guard_forma_cloud_backup_writes" in hardening and "forma.cloud_backup_rpc" in hardening and "grant select, insert, update on public.forma_cloud_backups to authenticated" in hardening,
     "RPC-only authenticated writes": "grant execute on function public.forma_sync_backup" in hardening and "security invoker" in hardening,
     "anonymous pairing setup documented": "anonymous sign-ins" in design.lower() and "10 minutes" in design.lower(),
+    "group table is RLS protected with no client grants": "enable row level security" in group_rls and "revoke all" in group_rls and "authenticated" in group_rls,
+    "membership table is read-only to clients": "revoke all" in member_acl and "grant select" in member_acl and "grant insert" not in member_acl,
+    "pairing codes are private and hashed": "forma_pair_codes" in pairing and "code_hash" in pairing and "revoke all" in pairing,
 }
 failed = [name for name, ok in checks.items() if not ok]
 for name, ok in checks.items():
