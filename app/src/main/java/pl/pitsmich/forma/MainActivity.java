@@ -1182,10 +1182,6 @@ public final class MainActivity extends Activity {
     private void showCloudEmailDialog() {
         EditText email=field("","Adres e-mail",false);
         email.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
-        new AlertDialog.Builder(this).setTitle("Połącz konto FORMA")
-            .setMessage("Wyślemy jednorazowy kod logowania na Twój adres e-mail.")
-            .setView(email).setNegativeButton("Anuluj",null)
-            .setPositiveButton("Wyślij kod",null).create().show();
         // Install the positive action after showing so validation errors do not close the dialog.
         AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Połącz konto FORMA")
             .setMessage("Wyślemy jednorazowy kod logowania na Twój adres e-mail.")
