@@ -187,6 +187,16 @@ public final class WorkoutBackup {
     }
 
     public static String restore(WorkoutDb db,SharedPreferences prefs,JSONObject backup) throws Exception {
+        return restoreInternal(db,prefs,backup,false);
+    }
+
+    /** Cloud restore also applies remote deletion tombstones while preserving them for other devices. */
+    public static String restoreCloud(WorkoutDb db,SharedPreferences prefs,JSONObject backup) throws Exception {
+        return restoreInternal(db,prefs,backup,true);
+    }
+
+    private static String restoreInternal(WorkoutDb db,SharedPreferences prefs,JSONObject backup,
+                                          boolean applyRemoteDeletes) throws Exception {
         validateHeader(backup);
         JSONArray sessions=backup.getJSONArray("sessions");
         JSONArray plans=backup.getJSONArray("plans");
@@ -452,6 +462,14 @@ public final class WorkoutBackup {
             if(deleted!=null) for(int i=0;i<deleted.length();i++) {
                 String id=deleted.getString(i);
                 if(id.length()<8||id.length()>100)throw new Exception("Błędny identyfikator usunięcia");
+                if(applyRemoteDeletes) {
+                    try(Cursor local=sql.rawQuery("SELECT finished_at FROM sessions WHERE cloud_id=?",
+                            new String[]{id})) {
+                        if(local.moveToFirst()&&local.isNull(0))
+                            throw new Exception("Zakończ lub anuluj aktywny trening przed przywróceniem zmian z chmury.");
+                    }
+                    sql.delete("sessions","cloud_id=?",new String[]{id});
+                }
                 ContentValues row=new ContentValues();row.put("cloud_id",id);
                 sql.insertWithOnConflict("pending_remote_deletes",null,row,SQLiteDatabase.CONFLICT_IGNORE);
             }
