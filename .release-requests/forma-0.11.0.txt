@@ -1,0 +1,7 @@
+FORMA 0.11.0
+- Added opt-in Supabase cloud backup, separate from the Retail QR project.
+- Added passwordless email-code sign-in with Android Keystore-encrypted session storage.
+- Added network-aware background synchronization and revision-based conflict protection.
+- Added explicit cloud restore, local-copy recovery, and remote deletion tombstones.
+- Local SQLite remains the source of truth; workouts continue to save offline.
+- Existing JSON export/import and the FBW plan are unchanged.

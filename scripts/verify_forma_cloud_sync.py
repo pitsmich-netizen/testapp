@@ -1,0 +1,36 @@
+from pathlib import Path
+import re
+
+root = Path(__file__).resolve().parents[1]
+cloud = (root / "app/src/main/java/pl/pitsmich/forma/CloudSync.java").read_text(encoding="utf-8")
+worker = (root / "app/src/main/java/pl/pitsmich/forma/CloudSyncWorker.java").read_text(encoding="utf-8")
+activity = (root / "app/src/main/java/pl/pitsmich/forma/MainActivity.java").read_text(encoding="utf-8")
+gradle = (root / "app/build.gradle").read_text(encoding="utf-8")
+initial = (root / "supabase/migrations/20261212181828_forma_cloud_backup_initial.sql").read_text(encoding="utf-8").lower()
+hardening = (root / "supabase/migrations/20261212182542_enforce_compare_and_swap_with_invoker_trigger.sql").read_text(encoding="utf-8").lower()
+design = (root / "docs/CLOUD_SYNC_DESIGN.md").read_text(encoding="utf-8")
+
+checks = {
+    "dedicated project URL and publishable key only": "vihjatdnywbbhltycgde.supabase.co" in cloud and "sb_publishable_" in cloud and "service_role" not in cloud.lower() and "sb_secret_" not in cloud.lower(),
+    "no legacy anon JWT embedded": not re.search(r"eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.", cloud),
+    "encrypted Android Keystore session": "AndroidKeyStore" in cloud and "AES/GCM/NoPadding" in cloud,
+    "email OTP flow": "/auth/v1/otp" in cloud and "/auth/v1/verify" in cloud,
+    "revision compare-and-swap RPC": "/rest/v1/rpc/forma_sync_backup" in cloud and "expected_revision" in cloud and '"conflict"' in cloud,
+    "stable checksum ignores export timestamp": "stable.remove(\"exported_at\")" in cloud,
+    "cloud tombstones are applied": "WorkoutBackup.restoreCloud" in activity and "applyRemoteDeletes" in (root / "app/src/main/java/pl/pitsmich/forma/WorkoutBackup.java").read_text(encoding="utf-8"),
+    "logout revokes remote session": "/auth/v1/logout" in cloud,
+    "background network constrained sync": "NetworkType.CONNECTED" in cloud and "PeriodicWorkRequest" in cloud and "Result.retry()" in worker,
+    "explicit conflict choices": "Zachowaj kopię z telefonu" in activity and "Przywróć kopię z chmury" in activity,
+    "restore applies remote deletion tombstones": "WorkoutBackup.restoreCloud" in activity and "applyRemoteDeletes" in (root / "app/src/main/java/pl/pitsmich/forma/WorkoutBackup.java").read_text(encoding="utf-8"),
+    "WorkManager dependency": "androidx.work:work-runtime:2.10.1" in gradle,
+    "RLS enabled": "enable row level security" in initial and "auth.uid()" in initial,
+    "direct writes guarded": "security invoker" in hardening and "guard_forma_cloud_backup_writes" in hardening and "forma.cloud_backup_rpc" in hardening and "grant select, insert, update on public.forma_cloud_backups to authenticated" in hardening,
+    "RPC-only authenticated writes": "grant execute on function public.forma_sync_backup" in hardening and "security invoker" in hardening,
+    "production email setup gate documented": "smtp" in design.lower() and "{{ .Token }}" in design,
+}
+failed = [name for name, ok in checks.items() if not ok]
+for name, ok in checks.items():
+    print(("PASS" if ok else "FAIL") + "  " + name)
+if failed:
+    raise SystemExit("Cloud sync verification failed: " + ", ".join(failed))
+print("FORMA cloud sync static verification passed.")

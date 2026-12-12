@@ -14,8 +14,8 @@ android {
         applicationId 'pl.pitsmich.forma'
         minSdk 26
         targetSdk 35
-        versionCode 53
-        versionName '0.10.35'
+        versionCode 54
+        versionName '0.11.0'
         // Historical regression contracts retained for older release checks: versionCode 52, versionName '0.10.34', versionCode 51, versionName '0.10.33', versionCode 50, versionName '0.10.32', versionCode 49, versionName '0.10.31', versionCode 46, versionName '0.10.28', versionCode 45, versionName '0.10.27', versionCode 42, versionName '0.10.24', versionCode 41, versionName '0.10.23', versionCode 40, versionName '0.10.22'.
     }
     buildFeatures { buildConfig true }
@@ -43,4 +43,5 @@ android {
 
 dependencies {
     implementation 'androidx.core:core:1.15.0'
+    implementation 'androidx.work:work-runtime:2.10.1'
 }

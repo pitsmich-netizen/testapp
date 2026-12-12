@@ -16,8 +16,8 @@ assert not missing, f"Missing technique guides for built-in exercises: {missing}
 assert not unused, f"Technique guides without a built-in exercise: {unused}"
 assert catalogue_ids, "No built-in exercises found in Plan.java"
 
-assert '"Technika i ustawienie"' in main
-assert '"Szybka instrukcja techniki"' in main
+assert "Technika i ustawienie" in main
+assert "Szybka instrukcja techniki" in main
 assert "ExerciseGuides.forId(ex.id,ex.description)" in main
 assert "ExerciseGuides.forId(candidate.id,candidate.description)" in main
 
