@@ -41,24 +41,45 @@ public final class ProgressionPolicy {
             !Double.isFinite(increment)||increment<=0)return null;
 
         WorkingSet target=null;
+        WorkingSet lastContiguous=null;
         boolean complete=previous.size()==expectedSets;
-        boolean[] seen=new boolean[expectedSets];
+        boolean[] seen=new boolean[12];
         boolean sameWeight=true, allAtCeiling=true, allSafeRir=true;
         double firstWeight=-1;
         for(WorkingSet entry:previous) {
-            if(entry==null || entry.index<0 || entry.index>=expectedSets ||
+            // Historical sets beyond today's plan are valid history; only
+            // malformed indices/duplicates are rejected.
+            if(entry==null || entry.index<0 || entry.index>=12 ||
                 !Double.isFinite(entry.weight) || entry.weight<0 || entry.weight>2000 ||
                 entry.reps<1 || entry.reps>1000 || entry.rir< -1 || entry.rir>4)
                 return null;
             if(seen[entry.index])return null;
             seen[entry.index]=true;
-            if(entry.index==targetIndex)target=entry;
-            if(firstWeight<0)firstWeight=entry.weight;
-            if(Math.abs(firstWeight-entry.weight)>0.001)sameWeight=false;
-            if(entry.reps<maxReps)allAtCeiling=false;
-            if(entry.rir<minRir)allSafeRir=false;
+            if(entry.index<expectedSets) {
+                if(entry.index==targetIndex)target=entry;
+                if(firstWeight<0)firstWeight=entry.weight;
+                if(Math.abs(firstWeight-entry.weight)>0.001)sameWeight=false;
+                if(entry.reps<maxReps)allAtCeiling=false;
+                if(entry.rir<minRir)allSafeRir=false;
+            }
         }
-        for(boolean found:seen)if(!found)complete=false;
+        int contiguous=0;
+        while(contiguous<12 && seen[contiguous])contiguous++;
+        if(contiguous>0) {
+            for(WorkingSet entry:previous)
+                if(entry.index==contiguous-1)lastContiguous=entry;
+        }
+        for(int i=0;i<expectedSets;i++)if(!seen[i])complete=false;
+
+        // A newly added set has no direct historical counterpart. Reuse the
+        // last contiguous working set as a conservative starting point.
+        // This is a baseline only: complete remains false, so it cannot
+        // trigger a weight increase.
+        boolean borrowedSet=false;
+        if(target==null && previous.size()==contiguous && targetIndex==contiguous && lastContiguous!=null) {
+            target=lastContiguous;
+            borrowedSet=true;
+        }
         if(target==null)return null;
 
         // A jump of at least 15% is considered large; allow two more clean
@@ -66,7 +87,8 @@ public final class ProgressionPolicy {
         boolean largeJump=firstWeight>0 && increment/firstWeight>=0.15;
         int repCeiling=maxReps+(largeJump?2:0);
         allAtCeiling=true;
-        for(WorkingSet entry:previous)if(entry.reps<repCeiling)allAtCeiling=false;
+        for(WorkingSet entry:previous)
+            if(entry.index<expectedSets && entry.reps<repCeiling)allAtCeiling=false;
 
         if(complete && sameWeight && allAtCeiling && allSafeRir &&
             firstWeight>0 && firstWeight+increment<=2000) {
@@ -77,6 +99,9 @@ public final class ProgressionPolicy {
                     : "Wszystkie serie osiągnęły górny zakres przy równym ciężarze i RIR ≥"+
                       minRir+". Spróbuj wyższego ciężaru, zaczynając od dolnego zakresu powtórzeń.");
         }
+        if(borrowedSet)
+            return new Suggestion(target.weight,target.reps,false,
+                "Nowa seria — punkt wyjścia z ostatniej poprzedniej serii. Bez automatycznego zwiększania ciężaru.");
         if(target.rir<0)
             return new Suggestion(target.weight,target.reps,false,
                 "Brak RIR przy tej serii. Zachowaj wynik i wpisz RIR przed oceną zwiększenia ciężaru.");

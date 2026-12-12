@@ -64,12 +64,29 @@ public final class ProgressionPolicyTest {
         // Incomplete, duplicate and invalid histories never fabricate a load increase.
         List<ProgressionPolicy.WorkingSet> incomplete=Arrays.asList(set(0,10,14,3),set(1,10,14,3));
         target(recommend(incomplete,0),10,14,false);
-        check(recommend(incomplete,2)==null,"No fabricated missing set");
+        target(recommend(incomplete,2),10,14,false);
+        check(recommend(incomplete,2).explanation.contains("Nowa seria"),
+              "Added set should borrow a safe baseline");
         check(recommend(Arrays.asList(set(0,10,14,3),set(0,10,14,3)),0)==null,
               "Duplicate indices must be rejected");
-        check(recommend(Arrays.asList(set(0,10,14,3),set(1,10,14,3),
-              set(2,10,14,3),set(3,10,14,3)),0)==null,
-              "Out-of-plan extra set must be rejected");
+
+        // A 2 -> 3 set change reuses the last old set for the new third set,
+        // but an incomplete previous block must never trigger load increase.
+        target(ProgressionPolicy.recommend(Arrays.asList(
+            set(0,30,12,3),set(1,30,12,3)),2,3,8,12,2,2.5),30,12,false);
+        // A 3 -> 2 change uses the matching first two sets and ignores the
+        // now-unplanned third set; the changed block still cannot increase load.
+        target(ProgressionPolicy.recommend(Arrays.asList(
+            set(0,10,14,3),set(1,10,14,3),set(2,10,14,3)),0,2,8,12,2,2.5),
+            10,14,false);
+        // An extra historical set is accepted as history, not treated as corruption.
+        target(ProgressionPolicy.recommend(Arrays.asList(
+            set(0,10,14,3),set(1,10,14,3),set(2,10,14,3),set(3,10,14,3)),
+            0,3,8,12,2,2.5),10,14,false);
+        // Gapped history cannot be borrowed to invent a new set baseline.
+        check(ProgressionPolicy.recommend(Arrays.asList(
+            set(0,10,14,3),set(2,10,14,3)),1,3,8,12,2,2.5)==null,
+            "Gapped history must not be borrowed");
 
         // Lower-bound and edge-case protections.
         target(ProgressionPolicy.recommend(Arrays.asList(set(0,20,8,2)),
