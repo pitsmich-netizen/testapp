@@ -134,16 +134,21 @@ public final class CloudSync {
                 state.edit().putString("status","Konflikt — kopia w chmurze nie jest dostępna").apply();
                 return new Result("conflict","Kopia zdalna zniknęła lub nie jest dostępna.",0,null);
             }
-            return upload(context,local,localChecksum,0);
+            return upload(context,local,localChecksum,0,false);
         }
         long remoteRevision=remote.optLong("revision",0);
         String remoteChecksum=remote.optString("checksum","");
+        if(remoteRevision<acknowledged){
+            state.edit().putString("status","Konflikt — starsza wersja kopii w chmurze").apply();
+            return new Result("conflict","Wersja w chmurze ma niższy numer niż ostatnio potwierdzona.",remoteRevision,
+                remote.optJSONObject("payload"));
+        }
         if(remoteChecksum.equals(localChecksum)){
             acknowledge(context,remoteRevision,localChecksum);
             return new Result("synced","Dane są już aktualne.",remoteRevision,null);
         }
         if(remoteRevision==acknowledged){
-            return upload(context,local,localChecksum,remoteRevision);
+            return upload(context,local,localChecksum,remoteRevision,false);
         }
         if(acknowledged==0 || !localChecksum.equals(acknowledgedChecksum)){
             state.edit().putString("status","Konflikt — zmiany na telefonie i w chmurze").apply();
@@ -160,7 +165,7 @@ public final class CloudSync {
         JSONObject remote=downloadRemote(context);
         long revision=remote==null?0:remote.optLong("revision",0);
         JSONObject local=WorkoutBackup.exportData(db,settings);
-        return upload(context,local,checksum(local),revision);
+        return upload(context,local,checksum(local),revision,true);
     }
 
     public static JSONObject downloadRemote(Context context) throws Exception {
@@ -176,9 +181,9 @@ public final class CloudSync {
         acknowledge(context,remote.optLong("revision",0),remote.optString("checksum",""));
     }
 
-    private static Result upload(Context context,JSONObject payload,String checksum,long expectedRevision) throws Exception {
+    private static Result upload(Context context,JSONObject payload,String checksum,long expectedRevision,boolean explicitKeepPhone) throws Exception {
         SharedPreferences state=prefs(context);
-        if(expectedRevision==0 && state.getBoolean("first_upload_done",false)){
+        if(expectedRevision==0 && state.getBoolean("first_upload_done",false) && !explicitKeepPhone){
             state.edit().putString("status","Konflikt — brak zdalnej kopii").apply();
             return new Result("conflict","Nie można automatycznie odtworzyć usuniętej kopii.",0,null);
         }
