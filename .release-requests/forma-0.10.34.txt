@@ -1,0 +1,3 @@
+FORMA 0.10.34
+
+Naprawa podpowiedzi ciężaru przy zmianie liczby serii w planie. Historia tego samego ćwiczenia jest wykorzystywana między dniami FBW; nowa seria otrzymuje zachowawczy punkt wyjścia bez automatycznego zwiększania ciężaru.
