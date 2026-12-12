@@ -76,7 +76,7 @@ public final class ProgressionPolicy {
         // This is a baseline only: complete remains false, so it cannot
         // trigger a weight increase.
         boolean borrowedSet=false;
-        if(target==null && targetIndex==contiguous && lastContiguous!=null) {
+        if(target==null && previous.size()==contiguous && targetIndex==contiguous && lastContiguous!=null) {
             target=lastContiguous;
             borrowedSet=true;
         }
