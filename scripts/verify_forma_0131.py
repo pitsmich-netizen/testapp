@@ -7,7 +7,7 @@ db = (root / "app/src/main/java/pl/pitsmich/forma/WorkoutDb.java").read_text()
 gradle = (root / "app/build.gradle").read_text()
 assert "versionCode 49" in gradle and "versionName '0.10.31'" in gradle
 assert "CloudSync" in main
-assert "Supabase" in main
+assert "SUPABASE" in main
 assert "Synchronizuj teraz" in main
 assert "Zapisz pełną kopię w chmurze" not in main
 assert "Przywróć kopię z chmury" in main
