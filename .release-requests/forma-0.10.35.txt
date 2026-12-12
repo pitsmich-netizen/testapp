@@ -1,0 +1,3 @@
+• Okno aktualizacji FORMA pokazuje teraz listę zmian dla nowej wersji.
+• Changelog jest automatycznie dołączany do manifestu OTA z pliku przypisanego do wydania.
+• Publikacja OTA nie przejdzie bez opisu zmian, dzięki czemu komunikat aktualizacji nie będzie pusty.
