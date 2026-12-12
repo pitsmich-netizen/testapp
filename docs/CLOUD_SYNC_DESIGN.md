@@ -25,6 +25,19 @@ The GitHub repository is public, so it must contain no user workout exports, Sup
 - No silent account creation from arbitrary sync requests; account creation policy is an explicit product decision during setup.
 - Store refresh/session credentials encrypted with Android Keystore-backed AES-GCM. Never log tokens or include them in backup JSON.
 
+## Supabase email setup required before sign-in testing
+
+In the FORMA project's Dashboard, open **Authentication → Email Templates → Magic Link** and use a template that displays the six-digit token (the Android app verifies the OTP; it does not consume a browser redirect). For example:
+
+```html
+<h2>FORMA — kod logowania</h2>
+<p>Twój jednorazowy kod logowania:</p>
+<p style="font-size:28px;font-weight:bold;letter-spacing:6px">{{ .Token }}</p>
+<p>Kod jest jednorazowy. Nie przekazuj go nikomu.</p>
+```
+
+Configure a verified custom SMTP sender under **Authentication → SMTP Settings** before production use. Supabase's default mailer is suitable only for limited testing and can be rate-limited. The Android app's six-digit OTP screen requires the template to include `{{ .Token }}`.
+
 ## Storage model (single encrypted-in-transit JSON backup per account)
 
 One row per authenticated user in `public.forma_cloud_backups`:
