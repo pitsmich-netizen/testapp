@@ -24,7 +24,7 @@ import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
-/** Passwordless email auth and revision-checked cloud backup. SQLite remains authoritative. */
+/** Anonymous device pairing and revision-checked cloud backup. SQLite remains authoritative. */
 public final class CloudSync {
     private static final String BASE_URL="https://vihjatdnywbbhltycgde.supabase.co";
     private static final String PUBLISHABLE_KEY="sb_publishable_8r4sBaBU62xaEVLYo0N0sw_TobkwFME";
@@ -46,13 +46,12 @@ public final class CloudSync {
     private static SharedPreferences prefs(Context c){
         return c.getApplicationContext().getSharedPreferences(PREFS,Context.MODE_PRIVATE);
     }
-    public static boolean isConnected(Context c){return loadSession(c)!=null;}
-    public static String connectedEmail(Context c){
-        JSONObject s=loadSession(c);
-        return s==null?"":s.optString("email","");
+    public static boolean isConnected(Context c){
+        return prefs(c).getBoolean("paired",false) && loadSession(c)!=null;
     }
+    public static String connectedEmail(Context c){ return isConnected(c)?"Konto FORMA (bez e-maila)":""; }
     public static String status(Context c){
-        return prefs(c).getString("status",isConnected(c)?"Połączono":"Niepołączono");
+        return prefs(c).getString("status",isConnected(c)?"Urządzenie sparowane":"Niepołączono");
     }
     public static String lastSync(Context c){
         long time=prefs(c).getLong("last_sync",0);
@@ -60,47 +59,52 @@ public final class CloudSync {
         return android.text.format.DateFormat.format("dd.MM.yyyy, HH:mm",time).toString();
     }
 
-    public static void requestEmailCode(String email) throws Exception {
-        JSONObject body=new JSONObject();
-        body.put("email",email.trim());
-        body.put("create_user",true);
-        request("POST","/auth/v1/otp",body,null);
-    }
-
-    public static void verifyEmailCode(Context context,String email,String code) throws Exception {
-        JSONObject body=new JSONObject();
-        body.put("email",email.trim());
-        body.put("token",code.trim());
-        body.put("type","email");
-        JSONObject response=request("POST","/auth/v1/verify",body,null);
-        if(response.optString("access_token").isEmpty()||
-            response.optString("refresh_token").isEmpty()||response.optJSONObject("user")==null)
-            throw new Exception("Supabase nie zwrócił kompletnej sesji logowania.");
+    private static JSONObject ensureAnonymousSession(Context context) throws Exception {
+        JSONObject existing=loadSession(context);
+        if(existing!=null)return validSession(context);
+        JSONObject response=request("POST","/auth/v1/signup",new JSONObject(),null);
+        if(response.optString("access_token").isEmpty() ||
+           response.optString("refresh_token").isEmpty() || response.optJSONObject("user")==null)
+            throw new Exception("Supabase nie utworzył anonimowej sesji. Sprawdź, czy w projekcie FORMA włączono Anonymous Sign-Ins.");
+        JSONObject user=response.getJSONObject("user");
+        if(!user.optBoolean("is_anonymous",false))
+            throw new Exception("Supabase zwrócił konto inne niż anonimowe.");
         JSONObject session=new JSONObject();
         session.put("access_token",response.getString("access_token"));
         session.put("refresh_token",response.getString("refresh_token"));
         session.put("expires_at",System.currentTimeMillis()/1000L+response.optLong("expires_in",3600));
-        JSONObject user=response.getJSONObject("user");
-        String accountId=user.optString("id","");
-        if(accountId.isEmpty())throw new Exception("Supabase nie zwrócił identyfikatora konta.");
-        session.put("email",user.optString("email",email.trim()));
-        session.put("user_id",accountId);
-        SharedPreferences state=prefs(context);
-        String previousAccount=state.getString("account_id","");
-        SharedPreferences.Editor stateEdit=state.edit().putString("status","Połączono — sprawdzam kopię w chmurze");
-        if(!previousAccount.equals(accountId)){
-            stateEdit.putString("account_id",accountId).putLong("revision",0)
-                .putString("checksum","").putBoolean("first_upload_done",false).remove("last_sync");
-        }
-        stateEdit.apply();
+        session.put("user_id",user.optString("id",""));
+        if(session.optString("user_id").isEmpty())throw new Exception("Brak identyfikatora urządzenia.");
         saveSession(context,session);
-        enqueuePeriodic(context);
-        enqueueNow(context);
+        prefs(context).edit().putString("status","Sesja anonimowa gotowa — sparuj urządzenie").apply();
+        return session;
+    }
+
+    public static String createPairingCode(Context context) throws Exception {
+        JSONObject session=ensureAnonymousSession(context);
+        JSONObject args=new JSONObject();args.put("action","create");
+        JSONObject response=request("POST","/functions/v1/forma-pairing",args,session.getString("access_token"));
+        String code=response.optString("code","");
+        if(!code.matches("[0-9]{8}"))throw new Exception("Nie udało się utworzyć kodu parowania.");
+        prefs(context).edit().putBoolean("paired",true)
+            .putString("status","Urządzenie sparowane — oczekuje na synchronizację").apply();
+        enqueuePeriodic(context);enqueueNow(context);
+        return code;
+    }
+
+    public static void joinPairingCode(Context context,String code) throws Exception {
+        JSONObject session=ensureAnonymousSession(context);
+        JSONObject args=new JSONObject();args.put("action","join");args.put("code",code.trim());
+        request("POST","/functions/v1/forma-pairing",args,session.getString("access_token"));
+        prefs(context).edit().putBoolean("paired",true).putLong("revision",0)
+            .putString("checksum","").putBoolean("first_upload_done",false)
+            .putString("status","Urządzenie sparowane — sprawdzam kopię w chmurze").apply();
+        enqueuePeriodic(context);enqueueNow(context);
     }
 
     public static void disconnect(Context context){
         JSONObject oldSession=loadSession(context);
-        prefs(context).edit().remove(SESSION_KEY)
+        prefs(context).edit().remove(SESSION_KEY).putBoolean("paired",false)
             .putString("status","Niepołączono").apply();
         androidx.work.WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME);
         androidx.work.WorkManager.getInstance(context).cancelUniqueWork("forma-cloud-sync-now");
@@ -247,7 +251,7 @@ public final class CloudSync {
 
     private static JSONObject validSession(Context context) throws Exception {
         JSONObject session=loadSession(context);
-        if(session==null)throw new Exception("Połącz FORMA z kontem e-mail.");
+        if(session==null)throw new Exception("Najpierw sparuj to urządzenie z kontem FORMA.");
         long expires=session.optLong("expires_at",0);
         if(expires>System.currentTimeMillis()/1000L+90)return session;
         JSONObject body=new JSONObject();
