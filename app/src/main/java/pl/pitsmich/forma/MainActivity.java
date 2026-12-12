@@ -2302,7 +2302,6 @@ public final class MainActivity extends Activity {
                 WorkoutDb.Entry existing=db.get(openSession,ex.id,index);
                 db.save(openSession,ex.id,index,w,repsValue,rirDraft[0],
                     existing==null?"":existing.note,existing!=null&&existing.warmup);
-                CloudSync.enqueueNow(this);
                 save.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM);
                 WorkoutDb.Entry saved=db.get(openSession,ex.id,index);
                 boolean pr=db.isPersonalRecord(openSession,ex.id,saved);
