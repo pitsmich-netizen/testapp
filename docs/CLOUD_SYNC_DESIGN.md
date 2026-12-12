@@ -1,6 +1,6 @@
 # FORMA Cloud Sync — implementation design
 
-Status: implementation foundation / pending dedicated Supabase project provisioning.
+Status: Supabase project provisioned; cloud backup schema and app integration implemented on the feature branch. Email delivery and first-device acceptance testing remain release gates.
 Target first app release: 0.11.0. No production data is uploaded until the user signs in and explicitly enables cloud sync.
 
 ## Goals
@@ -43,7 +43,7 @@ A database RPC named `forma_sync_backup(expected_revision, payload, checksum, de
 - first upload creates revision 1 only when expected revision is 0 and no row exists;
 - subsequent upload increments revision only if the stored revision equals expected_revision;
 - mismatch returns a conflict result and never overwrites remote data;
-- function runs as SECURITY INVOKER, validates auth.uid(), and relies on RLS.
+- function runs as SECURITY DEFINER with a fixed search_path and validates auth.uid() explicitly. Authenticated clients have SELECT only; all writes go through the revision-checking RPC, so direct PostgREST updates cannot bypass compare-and-swap.
 Revoke execute from PUBLIC/anon and grant execute only to authenticated. No service-role key in the APK.
 
 ## Sync behavior
@@ -77,7 +77,7 @@ Settings → Backups:
 
 ### Phase A — foundation (0.11.0)
 - Dedicated Supabase project and schema/RLS/RPC.
-- Auth callback and encrypted session storage.
+- Passwordless email OTP and Android Keystore AES-GCM session storage.
 - Cloud backup API, WorkManager retry, status UI, conflict flow.
 - Instrumented/unit tests for auth state, compare-and-swap, offline retry, duplicate jobs, checksum, schema compatibility, and restore rollback.
 - No changes to workout plan or progression logic.
@@ -104,4 +104,4 @@ Settings → Backups:
 
 ## Current blocker
 
-Supabase currently has an unrelated project named `Retail QR Backend`. It must not be reused. Provisioning FORMA requires choosing the organization for a separate project; the connected account currently exposes one organization. No Supabase project, schema, Auth settings, or production data have been changed by this design document.
+Supabase currently has an unrelated project named `Retail QR Backend`. It must not be reused. Provisioning FORMA requires choosing the organization for a separate project; the connected account currently exposes one organization. Project `FORMA` is provisioned in `eu-central-1`. The backup table, RLS policies and compare-and-swap RPC are deployed. No workout data has been uploaded. Supabase Auth email OTP is used (six-digit code); the hosted project's Magic Link email template must be configured to include `{{ .Token }}` and production SMTP must be configured before real-user sign-in. The Supabase default mailer may be rate-limited and is not suitable for production delivery.
