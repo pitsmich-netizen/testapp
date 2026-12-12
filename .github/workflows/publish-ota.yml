@@ -23,6 +23,7 @@ on:
       - '.release-requests/forma-0.10.33.txt'
       - '.release-requests/forma-0.10.34.txt'
       - '.release-requests/forma-0.10.35.txt'
+      - '.release-requests/forma-0.11.0.txt'
 
 permissions:
   contents: write
@@ -34,6 +35,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate OTA downloader and FileProvider paths
         run: python3 scripts/verify_ota_paths.py
+      - name: Verify FORMA cloud sync security and integration
+        run: python3 scripts/verify_forma_cloud_sync.py
       - name: Verify rest timer and data compatibility
         run: python3 scripts/verify_timer_integration.py
       - name: Validate v0.7 database migration and backup
