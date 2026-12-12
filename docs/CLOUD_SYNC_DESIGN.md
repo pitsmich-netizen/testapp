@@ -43,7 +43,7 @@ A database RPC named `forma_sync_backup(expected_revision, payload, checksum, de
 - first upload creates revision 1 only when expected revision is 0 and no row exists;
 - subsequent upload increments revision only if the stored revision equals expected_revision;
 - mismatch returns a conflict result and never overwrites remote data;
-- function runs as SECURITY DEFINER with a fixed search_path and validates auth.uid() explicitly. Authenticated clients have SELECT only; all writes go through the revision-checking RPC, so direct PostgREST updates cannot bypass compare-and-swap.
+- function runs as SECURITY INVOKER with a fixed search_path, validates auth.uid(), and relies on RLS. Authenticated clients can read and write their own row, but a trigger rejects direct table writes unless the request is inside the RPC transaction; the RPC sets a transaction-local guard and performs compare-and-swap.
 Revoke execute from PUBLIC/anon and grant execute only to authenticated. No service-role key in the APK.
 
 ## Sync behavior
