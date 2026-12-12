@@ -90,7 +90,7 @@ public final class CloudSync {
 
     public static void disconnect(Context context){
         prefs(context).edit().remove(SESSION_KEY).remove("revision").remove("checksum")
-            .remove("last_sync").putString("status","Niepołączono").apply();
+            .remove("last_sync").putBoolean("first_upload_done",false).putString("status","Niepołączono").apply();
         androidx.work.WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME);
         androidx.work.WorkManager.getInstance(context).cancelUniqueWork("forma-cloud-sync-now");
     }
@@ -211,7 +211,8 @@ public final class CloudSync {
 
     private static void acknowledge(Context context,long revision,String checksum){
         prefs(context).edit().putLong("revision",revision).putString("checksum",checksum)
-            .putLong("last_sync",System.currentTimeMillis()).putString("status","Zsynchronizowano").apply();
+            .putBoolean("first_upload_done",true).putLong("last_sync",System.currentTimeMillis())
+            .putString("status","Zsynchronizowano").apply();
     }
 
     private static String deviceId(Context context){
@@ -242,10 +243,9 @@ public final class CloudSync {
     }
 
     private static void saveSession(Context context,JSONObject session) throws Exception {
-        byte[] iv=new byte[12];
         Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
-        cipher.init(Cipher.ENCRYPT_MODE,secretKey(),new java.security.SecureRandom().generateSeed(12));
-        iv=cipher.getIV();
+        cipher.init(Cipher.ENCRYPT_MODE,secretKey());
+        byte[] iv=cipher.getIV();
         byte[] encrypted=cipher.doFinal(session.toString().getBytes(StandardCharsets.UTF_8));
         byte[] packed=new byte[iv.length+encrypted.length];
         System.arraycopy(iv,0,packed,0,iv.length);
