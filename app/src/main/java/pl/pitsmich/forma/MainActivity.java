@@ -1292,6 +1292,7 @@ public final class MainActivity extends Activity {
                         try{
                             String summary=WorkoutBackup.restoreCloud(db,getSharedPreferences("forma_settings",0),payload);
                             CloudSync.acknowledgeRestored(this,remote);
+                            CloudSync.enqueueNow(this);
                             runOnUiThread(()->{
                                 render();
                                 new AlertDialog.Builder(this).setTitle("Przywracanie ukończone")
