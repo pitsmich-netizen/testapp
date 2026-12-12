@@ -41,6 +41,20 @@ Deno.serve(async (req: Request) => {
   let body: { action?: string; code?: string };
   try { body = await req.json(); } catch { return json(400, { error: "Invalid JSON" }); }
 
+  if (body.action === "initialize") {
+    const { data: existing, error: existingError } = await admin
+      .from("forma_cloud_members").select("group_id,role").eq("user_id", user.id).maybeSingle();
+    if (existingError) return json(500, { error: "Could not read FORMA membership." });
+    if (existing) return json(200, { paired: true, role: existing.role });
+    const { data: group, error: groupError } = await admin
+      .from("forma_cloud_groups").insert({ created_by: user.id }).select("id").single();
+    if (groupError || !group) return json(500, { error: "Could not create FORMA account." });
+    const { error: insertError } = await admin.from("forma_cloud_members")
+      .insert({ group_id: group.id, user_id: user.id, role: "owner" });
+    if (insertError) return json(500, { error: "Could not create FORMA membership." });
+    return json(200, { paired: true, role: "owner" });
+  }
+
   if (body.action === "create") {
     let { data: member, error: memberError } = await admin
       .from("forma_cloud_members").select("group_id,role").eq("user_id", user.id).maybeSingle();
