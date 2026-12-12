@@ -54,7 +54,7 @@ Revoke execute from PUBLIC/anon and grant execute only to authenticated. No serv
 4. If local and remote checksums match, mark the revision acknowledged without uploading.
 5. If both sides changed since the last acknowledged revision, stop and show a conflict screen with explicit choices: keep this phone's copy, restore cloud copy, or export both JSON copies. Never merge by guessing.
 6. On a fresh install/new phone, after sign-in show cloud backup preview (date, session count, set count, app schema). Restore only after explicit confirmation. Preserve the existing local database and use the existing transactional restore path.
-7. Remote deletes are represented by existing pending_remote_deletes tombstones and are uploaded as part of the backup payload; only clear them after the remote revision is confirmed.
+7. Remote deletes are represented by pending_remote_deletes tombstones and are uploaded as part of every backup. Explicit cloud restore applies those tombstones to local sessions while retaining the tombstones for other offline devices; do not compact them until a multi-device acknowledgement/retention policy exists.
 
 ## UI
 
@@ -62,7 +62,7 @@ Settings → Backups:
 - Status: Not connected / Connected / Sync pending / Synced / Conflict / Error.
 - Actions: Connect account, Sync now, Restore from cloud, Disconnect.
 - Show last successful sync time and remote backup summary.
-- Disconnect stops scheduled work and clears locally stored auth tokens; it does not delete cloud data unless the user separately confirms "Delete cloud backup".
+- Disconnect stops scheduled work, clears locally stored auth tokens, and best-effort revokes the current Supabase session; it does not delete cloud data.
 - Sync errors never block workout entry, save, timer, or history.
 
 ## Backup safety and compatibility
