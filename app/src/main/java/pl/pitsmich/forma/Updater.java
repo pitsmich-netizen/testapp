@@ -36,7 +36,7 @@ import java.util.Locale;
  */
 public final class Updater {
     private static final String KEY_FEED="update_feed";
-    private static final String DEFAULT_FEED="https://github.com/pitsmich-netizen/testapp/releases/latest/download/latest.json";
+    private static final String DEFAULT_FEED="https://github.com/pitsmich-netizen/forma-ota/releases/latest/download/latest.json";
     private static final String KEY_LAST_CHECK="update_last_check";
     private static final long CHECK_INTERVAL_MS=24L*60L*60L*1000L;
     private static final long MAX_APK_BYTES=150L*1024L*1024L;
@@ -246,7 +246,7 @@ public final class Updater {
                 .setPositiveButton("Otwórz GitHub Releases",(d,w)->{
                     try {
                         Intent browser=new Intent(Intent.ACTION_VIEW,
-                            Uri.parse("https://github.com/pitsmich-netizen/testapp/releases/latest"));
+                            Uri.parse("https://github.com/pitsmich-netizen/forma-ota/releases/latest"));
                         activity.startActivity(browser);
                     } catch(Exception ignored) {
                         Toast.makeText(activity,"Nie można otworzyć przeglądarki",Toast.LENGTH_LONG).show();
