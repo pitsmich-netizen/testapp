@@ -4,3 +4,16 @@
 local.properties
 **/build/
 .DS_Store
+
+# Local signing material and credentials — never commit these files
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+keystore.properties
+secrets.properties
+.env
+.env.*
+!.env.example
