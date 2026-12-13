@@ -1,0 +1,1 @@
+FORMA 0.11.2 — migracja kanału aktualizacji OTA do dedykowanego publicznego repozytorium. Ta wersja przełącza kolejne sprawdzanie aktualizacji na nowy kanał FORMA OTA.
